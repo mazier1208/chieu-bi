@@ -1,5 +1,7 @@
 // Đạo cụ cho các pha kết liễu, dựng từ hình khối cơ bản. Mỗi món: build(b) + bảng màu + kiểu tô.
 // Quy ước: vũ khí có lưỡi hướng +y, gốc tọa độ ở chuôi (hoặc tâm vật nếu là vật ném).
+import { TAYDUKY } from './props-tayduky.js';
+
 const { PI, sin, cos } = Math;
 const TAU = PI * 2;
 const px = (c, c2, o = {}) => ({ c, c2, r: 0.85, pat: 'pixel', ps: 1.375, pb: 0.7, ...o });
@@ -27,6 +29,7 @@ function voxels(b, rows, size, map, { depth = 1, z = 0 } = {}) {
 }
 
 export const PROPS = {
+  ...TAYDUKY,
   // ---- Cổ điển ----
   kiemvang: {
     palette: [{ c: '#ffd46e', r: 0.18, m: 1 }, { c: '#fff4cf', r: 0.1, m: 1, e: 0.25 }, { c: '#7a1f1f', r: 0.35, coat: 1 }], rim: '#fff0c0', rimPower: 0.8,

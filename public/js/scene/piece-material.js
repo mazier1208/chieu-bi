@@ -4,8 +4,8 @@
 import * as THREE from '../../vendor/three.js';
 import { NOISE } from './glsl.js';
 
-export const PATTERN = { none: 0, brocade: 1, armor: 2, marble: 3, wood: 4, stone: 5, tech: 6, weave: 7, scales: 8, brush: 9, pixel: 10, glow: 11 };
-const SLOTS = 16;
+export const PATTERN = { none: 0, brocade: 1, armor: 2, marble: 3, wood: 4, stone: 5, tech: 6, weave: 7, scales: 8, brush: 9, pixel: 10, glow: 11, tiger: 12, kasaya: 13 };
+const SLOTS = 18;
 
 export const globalUniforms = { uTime: { value: 0 }, uPixel: { value: 1 }, uNear: { value: 0 } };
 
@@ -122,6 +122,12 @@ void surface(){
     float n = vnoise(p * vec3(3., 70., 3.)); gRough = clamp(gRough + (n - .5) * .22, .05, 1.); gBase *= .88 + .2 * fbm(p * 4.); 
   } else if (pat == 10) { // điểm ảnh
     float n = hash31(floor(vObj * 16. * ex.y + .001 - vObjN * .02)); gBase = mix(gBase, c2, floor(n * 4.) / 4. * ex.z);
+  } else if (pat == 12) { // da hổ: vằn đen gãy khúc quấn ngang
+    float w = p.y * 15. + sin(ang * 4. + p.y * 5.) * .7 + fbm(p * 7.) * 1.5; float s = abs(fract(w) - .5) * 2.; float m = smoothstep(.5, .64, s - .42 * smoothstep(.4, .0, vnoise(vec3(ang * 4.5, p.y * 7., 1.))));
+    gBase = mix(mix(gBase, vec3(1., .93, .78), smoothstep(.55, .9, vnoise(p * 3.)) * .35), c2, m); gBump = m * .15;
+  } else if (pat == 13) { // cà sa: các ô vải chắp viền chỉ vàng
+    vec2 g = vec2(ang * 9. / 3.1416 * ex.y, vObj.y * 8.5 * ex.y); g.y += .5 * mod(floor(g.x), 2.); vec2 f = abs(fract(g) - .5); float e = max(f.x, f.y); float m = smoothstep(.435, .46, e);
+    gBase = mix(gBase * (.86 + .24 * hash21(floor(g))), c2, m); gMetal = mix(gMetal, .9, m); gRough = mix(gRough, .32, m); gBump = m * .5;
   } else if (pat == 11) { // khối phát sáng nhịp nhàng
     gEmit *= .82 + .18 * sin(uTime * 2.4 + vObj.y * 5.);
   }

@@ -17,6 +17,8 @@ export class PieceSet {
     Object.assign(this, { id, conf, models, low, high });
     this.palettes = conf.sides.map(compilePalette);
   }
+  // Bộ quân nào có hình riêng cho phe Đen thì đặt thêm mô hình tên '<quân>_b'.
+  model(name, color) { return (color ? this.models[`${name}_b`] : null) ?? this.models[name]; }
   create(type, color) { return new Piece(this, type, color); }
 }
 
@@ -25,7 +27,8 @@ export class Piece {
   constructor(set, type, color) {
     Object.assign(this, { set, type, color, sq: -1, id: ++serial, name: TYPE_NAMES[type] });
     const { conf } = set;
-    this.height = conf.heights[this.name];
+    this.model = set.model(this.name, color);
+    this.height = ((color ? conf.heightsB : null) ?? conf.heights)[this.name];
     this.mat = createPieceMaterial({ palette: set.palettes[color], style: conf.style, rim: conf.rim[color], rimPower: conf.rimPower, edge: conf.edge, high: set.high });
     this.fx = this.mat.fx;
     this.group = new THREE.Group();
@@ -34,9 +37,9 @@ export class Piece {
     this.nodes = {};
     this.meshes = [];
     this.yaw = color ? 0 : Math.PI;
-    if (this.name === 'knight') this.yaw += color ? 0.95 : -0.95;
+    if (this.name === 'knight') this.yaw += color ? conf.turn?.[1] ?? 0.95 : -(conf.turn?.[0] ?? 0.95);
     const lineMat = conf.outline ? createOutlineMaterial({ width: conf.outline, fx: this.fx }) : null;
-    for (const [node, d] of Object.entries(set.models[this.name])) {
+    for (const [node, d] of Object.entries(this.model)) {
       const mesh = new THREE.Mesh(set.low ? d.low : d.high, this.mat);
       mesh.position.fromArray(d.pivot);
       mesh.castShadow = mesh.receiveShadow = true;
@@ -60,7 +63,7 @@ export class Piece {
   // Trả mọi biến đổi hiệu ứng về bình thường.
   calm() {
     this.rig.position.set(0, 0, 0); this.rig.rotation.set(0, 0, 0); this.rig.scale.set(1, 1, 1); this.group.scale.set(1, 1, 1); this.group.rotation.set(0, this.yaw, 0); this.group.visible = true; this.shadow = 1;
-    if (this.nodes.arm) this.nodes.arm.rotation.set(0, 0, 0);
+    if (this.nodes.arm) { this.nodes.arm.rotation.set(0, 0, 0); this.nodes.arm.visible = true; }
     const f = this.fx;
     f.uDissolve.value = 0; f.uFlash.value.w = 0; f.uFade.value = 1; f.uCutOn.value = 0; f.uSuck.value.w = 0; f.uGlitch.value = 0; f.uPuff.value = 0; f.uWobble.value = 0; f.uGlowPulse.value = 1; f.uSelect.value.w = 0;
   }
@@ -83,7 +86,7 @@ export class Piece {
     g.position.y = this.lift + bob;
     if (bob || Math.abs(this.vel[0]) + Math.abs(this.vel[1]) > 0.001) moved = true;
     g.rotation.set(this.vel[0], this.yaw, this.vel[1], 'XYZ');
-    if (this.nodes.spin) { this.nodes.spin.rotation.y = t * 0.6 + this.phase; this.nodes.spin.position.y = this.set.models[this.name].spin.pivot[1] + Math.sin(t * 1.6 + this.phase) * 0.018; }
+    if (this.nodes.spin) { this.nodes.spin.rotation.y = t * 0.6 + this.phase; this.nodes.spin.position.y = this.model.spin.pivot[1] + Math.sin(t * 1.6 + this.phase) * 0.018; }
     return moved;
   }
   dispose() { this.group.removeFromParent(); this.mat.dispose(); this.lineMat?.dispose(); }

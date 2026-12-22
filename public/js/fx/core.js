@@ -27,7 +27,7 @@ export class Ghost {
   constructor(piece, { low = false, shards = 0, shadow = false, flash, fade = 1 } = {}) {
     const { set } = piece;
     const { conf } = set;
-    const nodes = set.models[piece.name];
+    const nodes = piece.model;
     this.piece = piece;
     this.mat = createPieceMaterial({ palette: set.palettes[piece.color], style: conf.style, rim: conf.rim[piece.color], rimPower: conf.rimPower, edge: conf.edge, high: set.high, shards: shards > 0 });
     this.fx = this.mat.fx;
@@ -295,7 +295,7 @@ export class Fx {
 after(piece, { dur = 0.3, flash = '#ffffff', fade = 0.5, grow = 0 } = {}) {
     if (this.off || !piece.group.visible) return;
     const flat = piece.set.conf.style === 'toon' ? 1 : 0;
-    const m = this.mesh(merged(piece.set.models[piece.name], true), 'ghost', { a: flash, b: '#ffffff', power: 1.5, p: [flat, 0, 0, 0], add: flat ? 0.1 : 0.55 });
+    const m = this.mesh(merged(piece.model, true), 'ghost', { a: flash, b: '#ffffff', power: 1.5, p: [flat, 0, 0, 0], add: flat ? 0.1 : 0.55 });
     m.renderOrder = 4; piece.rig.updateWorldMatrix(true, false); m.matrixAutoUpdate = false; m.matrix.copy(piece.rig.matrixWorld);
     this.spawn(m, dur, (k) => { m.material.uniforms.uK.value = fade * 1.5 * (1 - k); if (grow) { m.matrix.copy(piece.rig.matrixWorld); m.matrix.scale(_s.setScalar(1 + grow * k)); } });
   }
@@ -340,7 +340,7 @@ after(piece, { dur = 0.3, flash = '#ffffff', fade = 0.5, grow = 0 } = {}) {
     piece.group.visible = false; piece.shadow = 0;
     if (this.off) return null;
     n = Math.round(n * min(1, this.density + 0.2));
-    const pts = samplePoints(piece.set.models[piece.name], n, size * 0.45);
+    const pts = samplePoints(piece.model, n, size * 0.45);
     const pal = piece.set.palettes[piece.color];
     const mat = glow ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ roughness: 0.8 });
     const im = new THREE.InstancedMesh(G.cube, mat, n);

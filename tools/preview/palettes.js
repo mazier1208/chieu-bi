@@ -1,3 +1,4 @@
+import { SETS } from '/public/js/scene/sets.js';
 // Bảng màu tạm để xem trước từng bộ quân khi điêu khắc.
 const cotrang = (d) => d ? [
   { c: '#1a1312', r: .2, coat: 1 }, { c: '#7d0f12', c2: '#e0a93a', r: .28, coat: .8, pat: 'brocade', ps: 1 }, { c: '#16110f', r: .22, coat: 1 }, { c: '#e8b13f', r: .26, m: 1 }, { c: '#e8b13f', r: .3, m: 1 },
@@ -28,6 +29,7 @@ const neon = (d) => d ? [
   { c: '#062530', c2: '#1fe9ff', r: .12, m: .55, coat: 1, g: 1 }, { c: '#1fe9ff', r: .3, e: 2.6 }, { c: '#9dffb0', r: .3, e: 2.4 }, { c: '#0b3a48', c2: '#1fe9ff', r: .1, m: .7, g: 1 }, { c: '#e2fdff', r: .3, e: 2.6 },
 ];
 export const PREVIEW = {
+  tayduky: { bg: '#8fb4d8', floor: '#c3cfd9', env: '#8ea6bd', edge: .55, rimPower: .38, rim: SETS.tayduky.rim, sides: SETS.tayduky.sides },
   fx: { bg: '#241a16', sides: [[{ c: '#e8ac38', c2: '#8a5310', r: .3, m: .9, pat: 'scales', ps: 1.6 }, { c: '#ffd879', r: .22, m: 1 }, { c: '#ff5a1c', c2: '#ffb02e', r: .5, e: .35 }, { c: '#fff2a8', r: .3, e: 2.4 }, { c: '#fff6e2', r: .3 }, { c: '#5a0d0d', r: .6 }, { c: '#d8322c', r: .4, coat: .8 }], [{ c: '#e8ac38' }]] },
   neon: { style: 'holo', bg: '#0c0420', floor: '#140a2c', env: '#2a1450', envI: .8, rimPower: .1, edge: 0, sides: [neon(0), neon(1)] },
   khoi: { bg: '#8fc7f5', floor: '#7fb868', env: '#a9d4ff', envI: 1, rimPower: .12, edge: 0, sides: [voxel(0), voxel(1)] },

@@ -18,6 +18,14 @@ const SURFACES = {
     vec2 k = abs(c); float corner = smoothstep(.014, 0., abs(max(k.x, k.y) - .4) - .005) * step(.27, min(k.x, k.y)) + smoothstep(.014, 0., abs(length(k - .4) - .1) - .005) * step(e, .4);
     float mo = clamp(petal * .55 + corner, 0., 1.); s.h = -mo * .5; s.c = mix(s.c, dark > .5 ? vec3(.75, .5, .16) : vec3(.42, .25, .1), mo * (dark > .5 ? .75 : .45)); s.m = mo * (dark > .5 ? .8 : 0.);
     float ln = smoothstep(.478, .488, e); s.c = mix(s.c, vec3(.72, .47, .15), ln); s.m = max(s.m, ln); s.r = mix(s.r, .3, ln); s.coat = .55;`,
+  may: /* glsl */`
+    float n = fbm2(p * 2.2 + cell * 3.7); vec2 c = f - .5; float e = max(abs(c.x), abs(c.y)); vec2 k = abs(c);
+    if (dark > .5) { s.c = mix(vec3(.02, .115, .15), vec3(.06, .235, .27), n * 1.1); s.r = .26; } else { s.c = mix(vec3(.66, .47, .27), vec3(.84, .67, .45), n); s.r = .46; }
+    // Mây cuộn: hai vòng xoắn chụm vào nhau ở giữa ô.
+    vec2 q = vec2(abs(c.x) - .105, c.y + .02); float d = length(q); float a = atan(q.y, q.x) / 6.28318; float sp = abs(fract(d * 13. - a + .5) - .5) / 13.; float mo = smoothstep(.016, .006, sp) * smoothstep(.13, .112, d);
+    vec2 q2 = vec2(c.x, c.y - .125); float d2 = length(q2); mo = max(mo, smoothstep(.011, .004, abs(d2 - .062)) * smoothstep(-.06, -.04, q2.y)); mo = max(mo, smoothstep(.011, .004, abs(c.y + .165 - .22 * c.x * c.x)) * smoothstep(.25, .22, abs(c.x)));
+    mo = max(mo, smoothstep(.011, .004, abs(max(k.x, k.y) - .41)) * smoothstep(.29, .31, min(k.x, k.y))); mo *= .85; s.h = -mo * .5; s.c = mix(s.c, dark > .5 ? vec3(.85, .6, .22) : vec3(.5, .28, .1), mo * (dark > .5 ? .6 : .42)); s.m = mo * (dark > .5 ? .8 : 0.);
+    float ln = smoothstep(.478, .488, e); s.c = mix(s.c, vec3(.78, .52, .18), ln); s.m = max(s.m, ln); s.r = mix(s.r, .3, ln); s.coat = .5;`,
   truyen: /* glsl */`
     s.c = dark > .5 ? vec3(1., .42, .12) : vec3(1., .93, .76); vec2 c = f - .5; float e = max(abs(c.x), abs(c.y));
     vec2 hp = mat2(.7071, -.7071, .7071, .7071) * p * 11.; float r = .5 * smoothstep(1.35, .1, f.y + f.x * .35); float dt = 1. - smoothstep(r - .06, r + .06, length(fract(hp) - .5)); s.c = mix(s.c, dark > .5 ? vec3(.86, .2, .06) : vec3(1., .76, .42), dt * .75);

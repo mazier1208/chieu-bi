@@ -24,7 +24,7 @@ export const cleanName = (v, max = 20) => (typeof v === 'string' ? [...v.normali
 export function username(v) { const s = typeof v === 'string' ? v.trim().toLowerCase() : ''; if (!/^[a-z0-9](?:[a-z0-9_.]{1,18})[a-z0-9]$/.test(s)) throw new Bad('Tên đăng nhập dài 3 đến 20 ký tự, chỉ gồm chữ không dấu, số, dấu chấm và gạch dưới.'); return s; }
 const WEAK = new Set(['12345678', '123456789', '1234567890', '87654321', 'password', 'password1', 'matkhau1', 'matkhau123', 'qwertyui', 'qwerty123', '11111111', '88888888', '00000000', 'abc12345', 'abcd1234', 'iloveyou', 'chieubi1', 'chieubi123']);
 export function password(v, name = '') { if (typeof v !== 'string' || v.length < 8) throw new Bad('Mật khẩu cần ít nhất 8 ký tự.'); if (v.length > 128) throw new Bad('Mật khẩu dài tối đa 128 ký tự.'); if (WEAK.has(v.toLowerCase()) || v.toLowerCase() === name || /^(.)\1+$/.test(v)) throw new Bad('Mật khẩu này quá dễ đoán, hãy chọn mật khẩu khác.'); return v; }
-const SETS = new Set(['codien', 'cotrang', 'truyentranh', 'sieuanhhung', 'khoi', 'neon']);
+const SETS = new Set(['codien', 'cotrang', 'tayduky', 'truyentranh', 'sieuanhhung', 'khoi', 'neon']);
 export const avatar = (v) => (Array.isArray(v) && SETS.has(v[0]) && Number.isInteger(v[1]) && v[1] >= 1 && v[1] <= 6 && (v[2] === 0 || v[2] === 1) ? [v[0], v[1], v[2]] : ['cotrang', 1, 0]);
 
 // Hạn mức theo khóa: tối đa n lượt trong mỗi khoảng ms.

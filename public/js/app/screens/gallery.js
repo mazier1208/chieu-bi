@@ -2,7 +2,7 @@
 import { h, fill, piece, tabs, choice, toast } from '../dom.js';
 import { settings } from '../store.js';
 import { SETNAME, PIECE, THEMES } from '../data.js';
-import { FINISHERS, loadFinishers } from '../../fx/finishers/index.js';
+import { finisherOf, loadFinishers } from '../../fx/finishers/index.js';
 import { TYPE_NAMES } from '../../scene/sets.js';
 import { wait, reducedMotion } from '../world.js';
 import { parseSquare } from '../../chess/core.js';
@@ -25,7 +25,7 @@ export async function gallery(app) {
     const mine = (token = {}); now = t; draw(); if (world.dir.active) world.dir.skip(); await world.idle(); if (token !== mine || dead) return; if (settings.arena !== set || settings.set !== set) { await app.pickTheme('canh', set); if (settings.set !== set) await app.pickTheme('quan', set); }
     if (token !== mine || dead) return; const { a, v } = await scene(t); world.marks({ [a.sq]: { last: 1 }, [v.sq]: { last: 1 } }); world.view(color); await wait(420); if (token !== mine || dead) return; app.cineNote = `${PIECE[t]} kết liễu ${PIECE[PREY[t]].toLowerCase()}`; await world.dir.capture({ attacker: a, victim: v, to: v.sq, mode: reducedMotion() ? 'short' : 'full' }); if (token !== mine || dead) return; now = 0; draw();
   };
-  const draw = () => fill(list, [1, 2, 3, 4, 5, 6].map((t) => h('button', { type: 'button', 'aria-current': now === t ? 'true' : null, onclick: () => play(t) }, piece(set, t, color), h('div', {}, h('b', {}, FINISHERS[set]?.[TYPE_NAMES[t]]?.name ?? ''), h('small', {}, `${PIECE[t]}, bộ ${SETNAME[set]}`))))); draw();
+  const draw = () => fill(list, [1, 2, 3, 4, 5, 6].map((t) => h('button', { type: 'button', 'aria-current': now === t ? 'true' : null, onclick: () => play(t) }, piece(set, t, color), h('div', {}, h('b', {}, finisherOf(set, TYPE_NAMES[t], color)?.name ?? ''), h('small', {}, `${PIECE[t]}, bộ ${SETNAME[set]}`))))); draw();
   const body = [h('.tabs-wrap', {}, choice({ legend: 'Bộ quân', hideLegend: true, value: set, n: 3, onchange: async (v) => { set = v; await loadFinishers(v); draw(); play([5, 6, 2][Math.floor(Math.random() * 3)]); }, options: THEMES.map((id) => ({ value: id, label: SETNAME[id] })) })), tabs([['0', 'Bên trắng'], ['1', 'Bên đen']], '0', (v) => { color = Number(v); draw(); play(5); }, 'Bên ra chiêu'), list, h('p.note', {}, 'Mỗi loại quân có một chiêu riêng. Trong ván, chạm vào màn hình hoặc bấm phím cách để bỏ qua.')];
   return { title: 'Phòng kết liễu', cls: 'half', back: '', strip: false, stage: true, body, cinema: (on) => { if (!portrait()) return; if (on) world.insets({}); else app.fit(); }, shown: () => { world.stopAttract(); world.stage.on({ grab: null, hover: null, click: () => { if (world.dir.active) world.dir.skip(); } }); world.stage.setPosition([]); play(6).catch((e) => { console.error(e); toast('Không diễn được chiêu này', { warn: true }); }); }, dispose: () => { dead = true; token = null; world.dir.clear(); world.stage.on({ click: null }); document.documentElement.classList.remove('cinema'); app.titleEl.classList.remove('on'); app.skipEl.classList.remove('on'); } };
 }

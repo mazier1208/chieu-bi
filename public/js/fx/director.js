@@ -3,7 +3,7 @@ import * as THREE from '../../vendor/three.js';
 import { ease } from '../scene/timeline.js';
 import { squarePos } from '../scene/pieces.js';
 import { Fx, V3, vec, arr } from './core.js';
-import { FINISHERS, loadFinishers } from './finishers/index.js';
+import { FINISHERS, finisherOf, loadFinishers } from './finishers/index.js';
 import { matePlay, promotePlay, landing } from './finishers/common.js';
 
 const { PI, sin, cos, atan2, abs, max, min, hypot, exp } = Math;
@@ -159,7 +159,7 @@ export class Director {
       // Một điểm gắn trên quân (tọa độ cục bộ) đổi sang thế giới.
       on: (p, x, y, z, node) => { const o = node ? p.nodes[node] ?? p.rig : p.rig; o.updateWorldMatrix(true, false); return q.set(x, y, z).applyMatrix4(o.matrixWorld).clone(); },
       // Mũi vũ khí ở tay quân (đỉnh của phần tay) và vệt sáng kéo theo nó.
-      tip(p, k = 1) { const n = p.set.models[p.name].arm; if (!n) return c.on(p, 0, p.height * 0.7, 0.3); const b = n.low.boundingBox; return c.on(p, (b.min.x + b.max.x) / 2, b.min.y + (b.max.y - b.min.y) * k, (b.min.z + b.max.z) / 2, 'arm'); },
+      tip(p, k = 1) { const n = p.model.arm; if (!n) return c.on(p, 0, p.height * 0.7, 0.3); const b = n.low.boundingBox; return c.on(p, (b.min.x + b.max.x) / 2, b.min.y + (b.max.y - b.min.y) * k, (b.min.z + b.max.z) / 2, 'arm'); },
       trail: (p, o = {}) => fx.trail(() => [c.tip(p, o.from ?? 0.55), c.tip(p, 1)], { a: c.col, b: '#ffffff', ...o }),
       face: (p, y, dur = 0.2, curve = ease.io2) => { const f = p.group.rotation.y; const t = turnTo(f, y); return tl.run(dur, (k) => { p.group.rotation.y = f + (t - f) * k; }, curve); },
       move(p, dst, dur, curve = ease.io2, { arc = 0, after = 0, flash, fade = 0.5, lean = 0, tick } = {}) {
@@ -262,7 +262,7 @@ export class Director {
     for (const p of this.stars) { p.busy = true; p.drag = null; p.lift = p.liftGoal = 0; p.spinning = false; }
     this.chooseSide(c);
     await loadFinishers(a.set.id);
-    const f = (force ? FINISHERS[force[0]]?.[force[1]] : null) ?? FINISHERS[a.set.id]?.[a.name];
+    const f = (force ? FINISHERS[force[0]]?.[force[1]] : null) ?? finisherOf(a.set.id, a.name, a.color);
     fx.pace = mode === 'short' ? 1.75 : 1;
     stage.scale = fx.pace;
     if (mode === 'full') this.onCinema?.(true, f);
@@ -298,7 +298,7 @@ export class Director {
     a.group.rotation.set(0, a.group.rotation.y, 0);
     v.group.rotation.set(0, v.group.rotation.y, 0);
     v.group.position.copy(c.B);
-    for (const p of [a, v]) { const s = p.nodes.spin; if (s) { const y = s.rotation.y % (PI / 2); const h = s.position.y; const h1 = p.set.models[p.name].spin.pivot[1]; tl.run(0.18, (k) => { s.rotation.y = y * (1 - k); s.position.y = h + (h1 - h) * k; }); } }
+    for (const p of [a, v]) { const s = p.nodes.spin; if (s) { const y = s.rotation.y % (PI / 2); const h = s.position.y; const h1 = p.model.spin.pivot[1]; tl.run(0.18, (k) => { s.rotation.y = y * (1 - k); s.position.y = h + (h1 - h) * k; }); } }
     c.face(a, c.yaw, 0.2);
     c.face(v, c.yaw + PI, 0.26);
   }

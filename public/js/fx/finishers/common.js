@@ -1,9 +1,10 @@
 // Màn diễn dùng chung cho mọi bộ quân: chạm bàn, phong cấp, chiếu bí. Mỗi bối cảnh có chất riêng.
 import * as THREE from '../../../vendor/three.js';
+import { FINISHERS } from './index.js';
 
 const { PI, sin, cos } = Math;
 export const FONTS = {
-  codien: ["'Yeseva One', serif", 400], cotrang: ["'Charm', serif", 700], truyentranh: ["'Bangers', 'Be Vietnam Pro', sans-serif", 400],
+  codien: ["'Yeseva One', serif", 400], cotrang: ["'Charm', serif", 700], tayduky: ["'Charm', serif", 700], truyentranh: ["'Bangers', 'Be Vietnam Pro', sans-serif", 400],
   sieuanhhung: ["'Saira Condensed', sans-serif", 800], khoi: ["'Handjet', sans-serif", 800], neon: ["'Chakra Petch', sans-serif", 700],
 };
 
@@ -14,6 +15,7 @@ export function landing(fx, p, [x, , z], k = 1) {
     case 'khoi': fx.emit({ n: 6 + 8 * k, at, ball: 0.15, flat: 0.8, speed: [0.7, 1.8], up: 0.7, gravity: 6, drag: 1.5, life: [0.3, 0.6], size: [0.025, 0.05], color: ['#d9d2c2', '#b6ad9b', '#8fbf5a'], shape: 'square', add: false }); break;
     case 'neon': fx.ring(at, { r: 0.6 + 0.5 * k, style: 3, a: col, b: '#ffffff', dur: 0.4, power: 1.4 }); break;
     case 'sieuanhhung': fx.ring(at, { r: 0.6 + 0.5 * k, a: col, b: '#ffffff', dur: 0.4, power: 1.1 }); if (k > 0.8) fx.emit({ n: 10, at, flat: 1, cone: 1, speed: [1, 2.6], drag: 3, life: [0.2, 0.4], size: [0.01, 0.018], stretch: 0.9, color: [col], shape: 'spark', glow: 3 }); break;
+    case 'tayduky': fx.emit({ n: 5 + 6 * k, at, ball: 0.12, flat: 0.95, speed: [0.4, 1.1 * k + 0.3], up: 0.12, drag: 3.6, life: [0.5, 1.1], size: [0.09, 0.18], end: 2, color: p.color ? ['#3a2624', '#6a3a2a'] : ['#ffffff', '#e4efff'], shape: 'smoke', alpha: p.color ? 0.32 : 0.45, spin: 0.5 }); if (p.color) fx.emit({ n: 4 + 5 * k, at, flat: 1, cone: 0.6, speed: [0.4, 1.4], up: 0.6, drag: 1.4, life: [0.4, 0.9], size: [0.01, 0.022], color: ['#ff7a2a', '#ffc46a'], glow: 3 }); break;
     default: fx.emit({ n: 5 + 6 * k, at, ball: 0.12, flat: 0.95, speed: [0.5, 1.2 * k + 0.4], up: 0.08, drag: 3.6, life: [0.5, 1], size: [0.08, 0.16], end: 2, color: ['#d8c6a2', '#b9a681'], shape: 'smoke', alpha: 0.28, spin: 0.5 });
   }
 }
@@ -64,6 +66,8 @@ export async function matePlay(c, king, title) {
   fx.decal([x, 0, z], { kind: id === 'neon' || id === 'khoi' ? 'pixel' : 'crack', r: 1.15, life: 4.5, a: col, hot: id === 'truyentranh' ? 0 : 0.9, power: 1.2 });
   c.flash(king, '#ffffff', 0.25, 0.8); fx.shake(0.35);
   await tl.run(0.35, (k) => { king.fx.uWobble.value = 0.018 + 0.03 * k; });
+  // Bộ có màn chiếu hết riêng (bàn tay mây, hang đá khép) diễn trước khi Vua đổ.
+  await FINISHERS[id]?.mate?.(c, king, plan);
   king.fx.uWobble.value = 0;
   // Đổ gục quanh mép đế, về phía trống trải nhất.
   const R = 0.36; const end = 1.68; const [dirX, dirZ] = plan.dir; const ry = king.group.rotation.y; const lx = dirX * cos(ry) - dirZ * sin(ry); const lz = dirX * sin(ry) + dirZ * cos(ry); const axis = new THREE.Vector3(lz, 0, -lx);
@@ -79,9 +83,9 @@ export async function matePlay(c, king, title) {
   fx.flash('#ffffff', 0.4, 0.3);
   if (id === 'truyentranh') { fx.star([at[0], 0.4, at[2]], { r: 1.2, a: '#ffffff', b: col, points: 14, dur: 0.5 }); fx.emit({ n: 18, at, ball: 0.3, flat: 0.9, speed: [1, 3], drag: 3, life: [0.4, 0.8], size: [0.12, 0.26], end: 0.2, color: ['#ffffff', '#f1ecff'], shape: 'puff', add: false }); } else if (id === 'khoi') fx.emit({ n: 50, at, box: [1.2, 0.1, 0.8], cone: 1, speed: [1, 3], up: 1.5, gravity: 8, life: [0.5, 1.1], size: [0.03, 0.07], color: ['#d9d2c2', '#a59c8a'], shape: 'square', add: false }); else { c.dust(at, { n: 26, speed: [0.8, 3] }); fx.ring([at[0], 0, at[2]], { r: 1.9, style: id === 'neon' ? 3 : 1, a: col, b: '#ffffff', power: 1.6 }); }
   tl.run(0.34, (k, raw) => lay(end - 0.13 * 4 * raw * (1 - raw)));
-  const colors = { codien: ['#ffcf6a', '#fff1c4', '#e2a93a'], cotrang: ['#ffb7c9', '#ff8fae', '#ffd46e'], truyentranh: ['#ff3b5c', '#ffd21f', '#2fc8ff', '#ffffff', '#7be34a'], sieuanhhung: [col, '#ffffff', '#ffd46e'], khoi: ['#ffd84a', '#ff5a5a', '#5ad1ff', '#7be34a'], neon: ['#1fe9ff', '#ff2bd6', '#ffffff'] }[id];
-  fx.emit({ n: 130, at: [x, 3.6, z], box: [4, 1.4, 4], speed: [0.1, 0.4], gravity: 1.6, drag: 1.6, swirl: 0.35, life: [2, 3.4], delay: [0, 0.7], size: [0.03, 0.06], color: colors, shape: { codien: 'shard', cotrang: 'petal', truyentranh: 'star', sieuanhhung: 'shard', khoi: 'square', neon: 'square' }[id], glow: id === 'neon' ? 2 : 1.1, spin: 4, add: false });
-  const palette = { codien: ['#ffe7a6', '#d89a2c', '#1c120a'], cotrang: ['#fff2d0', '#f0b83e', '#5a0d12'], truyentranh: ['#fff14a', '#ffb400', '#15101f'], sieuanhhung: ['#ffffff', '#ffcf5a', '#0b1530'], khoi: ['#ffffff', '#ffe14a', '#2b2320'], neon: ['#ffffff', c.col, '#0b0218'] }[id];
+  const colors = { codien: ['#ffcf6a', '#fff1c4', '#e2a93a'], cotrang: ['#ffb7c9', '#ff8fae', '#ffd46e'], tayduky: c.color ? ['#ff6a2a', '#ffb14a', '#c21a1c'] : ['#ffd46e', '#ffb7c9', '#fff6dc'], truyentranh: ['#ff3b5c', '#ffd21f', '#2fc8ff', '#ffffff', '#7be34a'], sieuanhhung: [col, '#ffffff', '#ffd46e'], khoi: ['#ffd84a', '#ff5a5a', '#5ad1ff', '#7be34a'], neon: ['#1fe9ff', '#ff2bd6', '#ffffff'] }[id];
+  fx.emit({ n: 130, at: [x, 3.6, z], box: [4, 1.4, 4], speed: [0.1, 0.4], gravity: 1.6, drag: 1.6, swirl: 0.35, life: [2, 3.4], delay: [0, 0.7], size: [0.03, 0.06], color: colors, shape: { codien: 'shard', cotrang: 'petal', tayduky: 'petal', truyentranh: 'star', sieuanhhung: 'shard', khoi: 'square', neon: 'square' }[id], glow: id === 'neon' ? 2 : 1.1, spin: 4, add: false });
+  const palette = { codien: ['#ffe7a6', '#d89a2c', '#1c120a'], cotrang: ['#fff2d0', '#f0b83e', '#5a0d12'], tayduky: c.color ? ['#ffe2b0', '#ff6a2a', '#1c0808'] : ['#fff6d8', '#f5b52e', '#6a1410'], truyentranh: ['#fff14a', '#ffb400', '#15101f'], sieuanhhung: ['#ffffff', '#ffcf5a', '#0b1530'], khoi: ['#ffffff', '#ffe14a', '#2b2320'], neon: ['#ffffff', c.col, '#0b0218'] }[id];
   fx.text(title, [x + dirX * 0.4, H + 0.35, z + dirZ * 0.4], { size: 1.75, font, weight, color: palette[0], second: palette[1], stroke: palette[2], glow: id === 'neon' || id === 'sieuanhhung' ? c.col : undefined, dur: 2.1, rot: id === 'truyentranh' ? -0.09 : 0, rise: 0.12, star: id === 'truyentranh', starColor: '#ff2e55' });
   await c.wait(1.7);
 }

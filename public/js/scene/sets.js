@@ -1,4 +1,4 @@
-// Sáu bộ quân: mô hình, kiểu tô, bảng màu hai bên và phong cách kết liễu.
+// Các bộ quân: mô hình, kiểu tô, bảng màu hai bên và phong cách kết liễu.
 const px = (c, c2, o = {}) => ({ c, c2, r: 0.85, pat: 'pixel', ps: 1.375, pb: 0.7, ...o });
 
 export const SETS = {
@@ -23,6 +23,24 @@ export const SETS = {
       [
         { c: '#1a1312', r: 0.2, coat: 1 }, { c: '#7d0f12', c2: '#e0a93a', r: 0.28, coat: 0.8, pat: 'brocade' }, { c: '#16110f', r: 0.22, coat: 1 }, { c: '#e8b13f', r: 0.26, m: 1 }, { c: '#e8b13f', r: 0.3, m: 1 },
         { c: '#b3161b', r: 0.35, coat: 0.6 }, { c: '#3a1410', r: 0.4, coat: 0.4 }, { c: '#cfd3da', r: 0.22, m: 1 }, { c: '#1b1413', c2: '#5a1512', r: 0.3, coat: 0.8, pat: 'stone', ps: 0.7 }, { c: '#ff4a1c', r: 0.2, e: 1.6 }, { c: '#8a1215', c2: '#d79a2f', r: 0.35, m: 0.3, pat: 'armor' }, { c: '#241a18', c2: '#4a2a22', r: 0.5, pat: 'stone' },
+      ],
+    ],
+  },
+  tayduky: {
+    name: 'Đoàn thỉnh kinh và yêu quái', model: 'tayduky', style: 'pbr', rim: ['#fff0c0', '#ff8a4a'], rimPower: 0.38, edge: 0.55, turn: [0.95, 0.4],
+    // Hai phe là hai dàn nhân vật khác nhau nên chiều cao cũng khác (heightsB: phe Đen).
+    heights: { pawn: 1.1, rook: 1.28, knight: 1.45, bishop: 1.5, queen: 1.5, king: 1.68 }, heightsB: { pawn: 0.95, rook: 1.5, knight: 1.45, bishop: 1.42, queen: 1.45, king: 1.7 },
+    fx: ['#ffcf4a', '#ff5a24'],
+    sides: [
+      [
+        { c: '#f3c8a2', r: 0.55 }, { c: '#ee9c1c', r: 0.55 }, { c: '#f7f2e8', r: 0.6 }, { c: '#eab548', r: 0.25, m: 1 }, { c: '#2b1a14', r: 0.4, coat: 0.3 }, { c: '#cf2a1c', r: 0.5 },
+        { c: '#6b4022', r: 0.4, coat: 0.4 }, { c: '#e2e8ef', r: 0.2, m: 1 }, { c: '#f8f4ea', c2: '#d9cba8', r: 0.32, coat: 0.6, pat: 'marble', ps: 1.4, pb: 0.3 }, { c: '#ffc93a', r: 0.3, e: 1.5 }, { c: '#fff3d0', c2: '#d8962a', r: 0.32, m: 0.35, pat: 'armor' }, { c: '#c9782a', c2: '#f0b050', r: 0.75, pat: 'stone', ps: 1.6 },
+        { c: '#f2a12c', c2: '#1f120b', r: 0.7, pat: 'tiger' }, { c: '#eda896', r: 0.5, coat: 0.2 }, { c: '#7f9fb0', r: 0.6 }, { c: '#eaf6ff', c2: '#a9d6f2', r: 0.45, coat: 0.4, pat: 'stone', ps: 0.35 }, { c: '#c0281c', c2: '#f4c452', r: 0.5, pat: 'kasaya' }, { c: '#8f3116', c2: '#d9602a', r: 0.6, pat: 'stone', ps: 1.4 },
+      ],
+      [
+        { c: '#7d3b29', c2: '#4d2119', r: 0.6, pat: 'stone', ps: 0.9 }, { c: '#8e1117', c2: '#d6912e', r: 0.42, coat: 0.3, pat: 'brocade' }, { c: '#201719', r: 0.5, coat: 0.3 }, { c: '#d99a32', r: 0.28, m: 1 }, { c: '#140d0e', r: 0.38, coat: 0.5 }, { c: '#cf1d1c', r: 0.48 },
+        { c: '#7a4a28', c2: '#4a2a16', r: 0.6, pat: 'wood', ps: 1.4 }, { c: '#cdd5de', r: 0.18, m: 1 }, { c: '#2c2224', c2: '#573026', r: 0.75, pat: 'stone', ps: 0.8 }, { c: '#ff6a1c', r: 0.4, e: 2.1, pat: 'glow' }, { c: '#3a1b1a', c2: '#c17c2e', r: 0.35, m: 0.4, pat: 'armor' }, { c: '#eee3c8', c2: '#bfa878', r: 0.5, pat: 'stone', ps: 0.8 },
+        { c: '#ecdcd4', r: 0.32, coat: 0.45 }, { c: '#f5d3bb', r: 0.55 }, { c: '#3d7276', c2: '#23494f', r: 0.55, pat: 'stone', ps: 0.9 }, { c: '#5aa53c', c2: '#2f7029', r: 0.5, coat: 0.3, pat: 'stone', ps: 0.5 }, { c: '#4b4d57', r: 0.36, m: 0.9, pat: 'brush' }, { c: '#c2603a', c2: '#8a3a24', r: 0.6, pat: 'stone', ps: 0.9 },
       ],
     ],
   },

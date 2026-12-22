@@ -2,8 +2,8 @@
 
 Cờ vua 3D chạy trên trình duyệt. Mỗi lần ăn quân là một màn kết liễu dựng riêng cho quân và bối cảnh đó.
 
-- **Sáu bối cảnh**: Cổ trang, Truyện tranh, Siêu anh hùng, Thế giới khối, Neon, Cổ điển. Bối cảnh và bộ quân chọn riêng, ghép tùy ý.
-- **36 chiêu kết liễu** (6 bộ quân × 6 loại quân) và màn chiếu hết riêng. Có thể chọn đầy đủ, ngắn hoặc tắt.
+- **Bảy bối cảnh**: Cổ trang, Tây Du Ký, Truyện tranh, Siêu anh hùng, Thế giới khối, Neon, Cổ điển. Bối cảnh và bộ quân chọn riêng, ghép tùy ý.
+- **48 chiêu kết liễu** (6 chiêu mỗi bộ, riêng Tây Du Ký 12 chiêu vì hai phe đánh khác nhau) và màn chiếu hết riêng. Có thể chọn đầy đủ, ngắn hoặc tắt.
 - **Cách chơi**: với máy (7 cấp), online với bạn bè bằng link hoặc mã phòng, tìm đối thủ, hai người một máy, 36 thế cờ chiếu hết.
 - **Tài khoản**: đăng ký, đăng nhập, mã khôi phục, hồ sơ, bạn bè, Elo, bảng xếp hạng, lịch sử ván.
 - **Luật FIDE**: nhập thành, bắt tốt qua đường, phong cấp, chiếu hết, hết nước đi, lặp thế 3 và 5 lần, luật 50 và 75 nước, không đủ quân, hết giờ.
@@ -77,8 +77,8 @@ Máy chủ chạy một tiến trình và giữ các phòng đang đấu trong b
 public/            Trò chơi, chạy thẳng không cần bước build
   js/chess/        Luật cờ, khai cuộc, bộ giải chiếu hết (dùng chung với máy chủ)
   js/ai/           Máy đánh cờ, chạy trong Web Worker
-  js/scene/        Bàn cờ, quân cờ, ánh sáng, sáu bối cảnh
-  js/fx/           Đạo diễn, hạt, vỡ vụn và 36 chiêu kết liễu
+  js/scene/        Bàn cờ, quân cờ, ánh sáng, bảy bối cảnh
+  js/fx/           Đạo diễn, hạt, vỡ vụn và 48 chiêu kết liễu
   js/audio/        Nhạc và hiệu ứng tổng hợp bằng WebAudio
   js/app/          Giao diện và các màn hình
   js/net/          Kết nối online

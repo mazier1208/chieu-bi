@@ -204,7 +204,7 @@ export function buildModel(name, spec, log = () => {}) {
         for (let i = 0; i < raw.positions.length; i += 3) nr.set(gradient(part.f, raw.positions[i], raw.positions[i + 1], raw.positions[i + 2], (part.h ?? 0.02) * 0.35), i);
         const idx = simplify(raw, nr, (part.err ?? 0.0016) * 1.5);
         [indices, positions, normals] = compact(idx, [raw.positions, 3], [nr, 3]);
-        low = simplify({ positions, indices }, normals, ((part.err ?? 0.0016) * 1.5) * 6);
+        low = simplify({ positions, indices }, normals, (part.err ?? 0.0016) * 1.5 * (part.low ?? 6));
       }
       const n = positions.length / 3;
       for (let i = 0; i < n; i++) {

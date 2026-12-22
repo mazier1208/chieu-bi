@@ -12,7 +12,7 @@ export const onSettings = (f) => { subs.add(f); return () => subs.delete(f); };
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 // Lần đầu mở, mỗi máy được một hình đại diện ngẫu nhiên để hai người bạn không trông giống nhau.
-export const profile = { name: '', avatar: [pick(['cotrang', 'truyentranh', 'sieuanhhung', 'khoi', 'codien']), pick([1, 2, 3, 5, 6]), pick([0, 1])], ...load('profile', {}) }; if (!load('profile', null)) save('profile', profile);
+export const profile = { name: '', avatar: [pick(['cotrang', 'tayduky', 'truyentranh', 'sieuanhhung', 'khoi', 'codien']), pick([1, 2, 3, 5, 6]), pick([0, 1])], ...load('profile', {}) }; if (!load('profile', null)) save('profile', profile);
 export function saveProfile(p) { Object.assign(profile, p); save('profile', profile); }
 
 // Lịch sử ván đã chơi trên máy này: { id, at, mode, white, black, me, result, reason, moves, time, level }

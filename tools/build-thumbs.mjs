@@ -1,4 +1,4 @@
-// Sinh ảnh nhỏ cho giao diện: node tools/build-thumbs.mjs [quan|canh] (cần Playwright và Python Pillow).
+// Sinh ảnh nhỏ cho giao diện: node tools/build-thumbs.mjs [quan|canh|het] [bộ,bộ] (cần Playwright và Python Pillow).
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import http from 'node:http';
@@ -10,7 +10,7 @@ const root = new URL('../', import.meta.url).pathname; const out = `${root}publi
 const T = { html: 'text/html', js: 'text/javascript', json: 'application/json', css: 'text/css', woff2: 'font/woff2' };
 const srv = http.createServer(async (q, s) => { try { const p = decodeURIComponent(q.url.split('?')[0]); const b = await readFile(root + p); s.writeHead(200, { 'content-type': T[p.split('.').pop()] ?? 'application/octet-stream' }); s.end(b); } catch { s.writeHead(404); s.end(); } });
 await new Promise((ok) => srv.listen(0, ok));
-const SETS = ['codien', 'cotrang', 'truyentranh', 'sieuanhhung', 'khoi', 'neon']; const what = process.argv[2]; const dir = await mkdtemp(join(tmpdir(), 'cb-'));
+const [what, only] = process.argv.slice(2); const SETS = ['codien', 'cotrang', 'tayduky', 'truyentranh', 'sieuanhhung', 'khoi', 'neon'].filter((s) => !only || only.split(',').includes(s)); const dir = await mkdtemp(join(tmpdir(), 'cb-'));
 const webp = (src, dst, size, quality) => execFileSync('python3', ['-I', '-c', 'import sys;from PIL import Image;im=Image.open(sys.argv[1]);w,h=int(sys.argv[3]),int(sys.argv[4]);im=im.resize((w,h),Image.LANCZOS) if im.size!=(w,h) else im;im.save(sys.argv[2],"WEBP",quality=int(sys.argv[5]),method=6)', src, dst, String(size[0]), String(size[1]), String(quality)]);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const run = async (list, fn) => { const q = [...list]; await Promise.all([0, 1, 2].map(async () => { while (q.length) await fn(q.shift()); })); };

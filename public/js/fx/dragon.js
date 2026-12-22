@@ -7,6 +7,8 @@ import { Builder } from '../scene/builder.js';
 const { PI, sin, cos, min, max } = Math;
 const N = 46; const GAP = 0.135; const SAMPLES = 260;
 const PAL = [{ c: '#f0b23a', c2: '#8a4d10', r: 0.28, m: 0.92 }, { c: '#ffd879', r: 0.2, m: 1 }, { c: '#ff5a1c', c2: '#ffb02e', r: 0.5, e: 0.55 }, { c: '#fff2a8', r: 0.3, e: 3 }, { c: '#fff6e2', r: 0.3 }, { c: '#5a0d0d', r: 0.6 }, { c: '#d8322c', r: 0.4, coat: 0.8 }, { c: '#fff0c4', r: 0.35, m: 0.5 }];
+// Rồng trắng: Bạch Long Mã hiện nguyên hình.
+export const WHITE = [{ c: '#f4fbff', c2: '#a9cfea', r: 0.3, m: 0.25 }, { c: '#dff2ff', r: 0.25, m: 0.5 }, { c: '#8fd0ff', c2: '#e8f8ff', r: 0.45, e: 0.45 }, { c: '#fff2a8', r: 0.3, e: 3 }, { c: '#ffffff', r: 0.3 }, { c: '#8a2430', r: 0.6 }, { c: '#e2555a', r: 0.4, coat: 0.8 }, { c: '#fff8e6', r: 0.35, m: 0.3 }];
 let shared;
 
 function parts() {
@@ -33,12 +35,12 @@ function parts() {
 export async function loadDragon() { return (await loadModels(new URL('../../assets/models/fx.json', import.meta.url).href)).dragon; }
 
 export class Dragon {
-  constructor(head, { high = false, scale = 1.1, flash = 0 } = {}) {
+  constructor(head, { high = false, scale = 1.1, flash = 0, palette = PAL, rim = '#ffd27a', glow = [2.2, 1.5, 0.6] } = {}) {
     const { seg, legs, tail } = parts();
     this.k = scale;
     this.group = new THREE.Group();
-    this.mat = createPieceMaterial({ palette: compilePalette(PAL), high, rim: '#ffd27a', rimPower: 1.1, edge: 0.6 });
-    this.fx = this.mat.fx; this.fx.uFlash.value.set(2.2, 1.5, 0.6, flash);
+    this.mat = createPieceMaterial({ palette: compilePalette(palette), high, rim, rimPower: 1.1, edge: 0.6 });
+    this.fx = this.mat.fx; this.fx.uFlash.value.set(...glow, flash);
     const add = (geo, parent = this.group) => { const m = new THREE.Mesh(geo, this.mat); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.userData.sharedGeo = true; parent.add(m); return m; };
     this.head = new THREE.Group(); this.group.add(this.head);
     const lod = high ? 'high' : 'low';

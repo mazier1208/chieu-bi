@@ -1,14 +1,15 @@
 // Dữ liệu hiển thị: mô tả bối cảnh, thời gian thi đấu, ván kinh điển.
-export const THEMES = ['cotrang', 'truyentranh', 'sieuanhhung', 'khoi', 'neon', 'codien'];
+export const THEMES = ['cotrang', 'tayduky', 'truyentranh', 'sieuanhhung', 'khoi', 'neon', 'codien'];
 export const ARENA = {
   codien: { name: 'Cổ điển', about: 'Thư phòng đêm, quân cẩm thạch trên bàn gỗ' },
   cotrang: { name: 'Cổ trang', about: 'Thủy đình giữa hồ sen lúc chạng vạng' },
+  tayduky: { name: 'Tây Du Ký', about: 'Đỉnh núi giữa biển mây, xa có chùa và cổng trời' },
   truyentranh: { name: 'Truyện tranh', about: 'Bàn cờ nằm ngay trên trang truyện đang mở' },
   sieuanhhung: { name: 'Siêu anh hùng', about: 'Sân thượng cao nhất thành phố về đêm' },
   khoi: { name: 'Thế giới khối', about: 'Đồng cỏ xếp bằng khối vuông' },
   neon: { name: 'Neon', about: 'Lưới sáng và mặt trời tím của phòng máy xưa' },
 };
-export const SETNAME = { codien: 'Staunton', cotrang: 'Đại Việt', truyentranh: 'Ninja và phù thủy', sieuanhhung: 'Anh hùng, ác nhân', khoi: 'Thợ mỏ, xác sống', neon: 'Khối ba chiều' };
+export const SETNAME = { codien: 'Staunton', cotrang: 'Đại Việt', tayduky: 'Thỉnh kinh và yêu quái', truyentranh: 'Ninja và phù thủy', sieuanhhung: 'Anh hùng, ác nhân', khoi: 'Thợ mỏ, xác sống', neon: 'Khối ba chiều' };
 export const PIECE = { 1: 'Tốt', 2: 'Mã', 3: 'Tượng', 4: 'Xe', 5: 'Hậu', 6: 'Vua' };
 export const SIDE = ['Trắng', 'Đen'];
 

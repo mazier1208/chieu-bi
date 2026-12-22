@@ -29,6 +29,14 @@ export const SONGS = {
       if (bar % 8 === 7 && i === 6) for (let k = 0; k < 9; k++) s.pluck(t + k * 0.055, { f: N(sc[Math.min(sc.length - 1, 6 + k)]), d: 1.5, g: 0.055 + k * 0.006, bright: 0.7, send: 0.5 });
       if (bar % 8 >= 2 && bar % 8 < 6 && (i === 0 || (i === 4 && Math.random() < 0.6))) { const old = st.fl; st.fl = line({ m: st.fl ?? 74 }, sc, 69, 81, 0.3); flute(s, t, st.fl, L * (i ? 3 : 3.8), 0.075, Math.random() < 0.5 ? old : undefined); } if (i === 2 && bar % 2) s.noise(t, { d: 0.05, g: 0.04, f: 2400, q: 6, send: 0.5 }); } },
 
+  // Đường xa: nhịp vó ngựa thong thả, mõ gỗ, chuông chùa, sáo và đàn gảy.
+  tayduky: { bpm: 88, steps: 8, div: 2, gain: 0.95,
+    roots: [43, 43, 48, 50, 45, 40, 48, 50],
+    play(s, t, i, bar, L, st) { const sc = range([7, 9, 11, 2, 4], 50, 90); const r = this.roots[bar % 8]; const hot = bar % 16 >= 8; if (i === 0) { s.pluck(t, { f: N(r), d: 2.2, g: 0.22, bright: 0.3, send: 0.3 }); if (bar % 8 === 0) { s.tone(t, { f: 196, d: 4.2, g: 0.085, a: 0.003, fm: [1.41, 1.6, 0.2], send: 0.7 }); s.tone(t, { f: 392.6, d: 2.6, g: 0.03, a: 0.003, send: 0.7 }); } if (bar % 4 === 0) pad(s, t, [r + 12, r + 19, r + 24], L * 26, 0.05, { lp: 620 }); } if (i === 3 || i === 6) s.pluck(t, { f: N(r + (i === 3 ? 7 : 12)), d: 1.4, g: 0.1, bright: 0.4, send: 0.25 });
+      if (hot && [0, 2, 3, 4, 6, 7].includes(i)) s.noise(t, { d: 0.035, g: i % 4 ? 0.028 : 0.05, f: i % 4 === 3 ? 900 : 1250, q: 7, send: 0.3 }); else if (!hot && i === 4) s.noise(t, { d: 0.05, g: 0.045, f: 760, q: 9, send: 0.45 }); if (hot && i === 0) s.tone(t, { f: 96, to: 60, d: 0.5, g: 0.17, a: 0.003, send: 0.35 });
+      if (bar % 8 > 0 && Math.random() < [0.75, 0.2, 0.45, 0.3, 0.6, 0.2, 0.5, 0.3][i] * (hot ? 0.95 : 0.6)) { const m = line(st, sc, 64, 86, 0.24); s.pluck(t + rnd(0, 0.01), { f: N(m), d: 1.5, g: rnd(0.1, 0.16), bright: 0.68, send: 0.35, pan: -0.2 }); }
+      if (bar % 8 >= 2 && bar % 8 < 7 && (i === 0 || (i === 5 && Math.random() < 0.5))) { const old = st.fl; st.fl = line({ m: st.fl ?? 76 }, sc, 69, 83, 0.3); flute(s, t, st.fl, L * (i ? 2.6 : 4.4), 0.07, Math.random() < 0.4 ? old : undefined); } } },
+
   truyentranh: { bpm: 112, steps: 8, div: 2, gain: 0.8, swing: 0.16,
     chords: [[48, 52, 55, 57], [45, 48, 52, 55], [50, 53, 57, 60], [43, 47, 50, 53], [48, 52, 55, 58], [53, 57, 60, 62], [50, 53, 57, 60], [43, 47, 53, 57]],
     play(s, t, i, bar, L, st) { const c = this.chords[bar % 8]; const walk = [c[0], null, c[1], null, c[2], null, c[1] + (bar % 2 ? 1 : -1), null][i]; if (walk) { s.tone(t, { f: N(walk - 12), d: 0.26, g: 0.24, type: 'triangle', lp: [900, 300] }); s.noise(t, { d: 0.02, g: 0.03, f: 1200 }); } if (i % 2) for (const m of c.slice(1)) s.pluck(t, { f: N(m + 12), d: 0.32, g: 0.05, bright: 0.5, send: 0.1 }); hat(s, t, i % 2 ? 0.035 : 0.018); if (i === 2 || i === 6) s.noise(t, { d: 0.05, g: 0.1, f: 1700, q: 1.8, send: 0.15 }); if (i === 0) kick(s, t, 0.16);

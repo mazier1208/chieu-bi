@@ -60,14 +60,14 @@ const lantern = (b, t, mat = 5, s = 1) => b.within({ ...t, s }, () => {
   b.cyl(0.035, 0.05, 0.34, 12, { p: [0, -0.58, 0] }, 8).cyl(0.01, 0.01, 0.3, 1, { p: [0, 0.52, 0] }, 6);
 });
 // Mái cong: bốn góc hếch lên.
-const roof = (b, w, h, t, mat = 11) => {
+export const roof = (b, w, h, t, mat = 11) => {
   const n = 12; const pos = []; const idx = [];
   const P = (u, v) => { const k = 1 - v; const r = w * (k * (0.72 + 0.28 * k)) + 0.12 * w * (1 - k); const x = u; const lift = Math.abs(u) ** 5 * 0.24 * w * k ** 2; return [x * r, h * v ** 1.45 + lift, r]; };
   for (let s = 0; s < 4; s++) { const a = (s * PI) / 2; for (let j = 0; j <= 6; j++) for (let i = 0; i <= n; i++) { const [x, y, z] = P((i / n) * 2 - 1, j / 6); pos.push(x * cos(a) + z * sin(a), y, -x * sin(a) + z * cos(a)); } const o = s * 7 * (n + 1); for (let j = 0; j < 6; j++) for (let i = 0; i < n; i++) { const q = o + j * (n + 1) + i; idx.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   b.add(g, mat, t);
   const under = g.clone(); under.scale(0.985, 0.9, 0.985); const ix = under.index.array; for (let i = 0; i < ix.length; i += 3) { const q = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = q; } under.computeVertexNormals();
-  b.add(under, 12, { ...t, p: [t.p[0], t.p[1] - 0.05 * h, t.p[2]] });
+  b.add(under, mat === 11 ? 12 : 6, { ...t, p: [t.p[0], t.p[1] - 0.05 * h, t.p[2]] });
 };
 const pagoda = (b, t) => b.within(t, () => {
   b.cyl(9, 10, 1.6, 3, { p: [0, 0.4, 0] }, 8).cyl(7.6, 8, 1, 3, { p: [0, 1.6, 0] }, 8);

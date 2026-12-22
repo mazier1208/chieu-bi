@@ -198,7 +198,7 @@ export class JourneyGame extends Game {
 }
 
 const mode = {
-  id: 'tayduky', name: 'Thỉnh Kinh', rulesVersion: 1, secret: false, arena: 'cotrang', set: 'cotrang',
+  id: 'tayduky', name: 'Thỉnh Kinh', rulesVersion: 1, secret: false, arena: 'tayduky', set: 'tayduky',
   power: { name: 'Cân đẩu vân', word: 'cưỡi mây', icon: 'cloud', off: 'Thôi bay', side: WHITE }, finale: { arrive: ['Đã tới đích!', 'đưa Đường Tăng tới hàng 8', 'holy'] },
   about: ['Trắng đưa Đường Tăng tới hàng 8 là thắng.', 'Đen chặn lại và chiếu hết.', 'Ngộ Không có 3 lần cưỡi mây bay tới bất kỳ ô trống nào.'],
   create: (fen, start) => new JourneyGame(fen, start),
