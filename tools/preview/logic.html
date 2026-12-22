@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><title>Kiểm tra logic chiêu kết liễu</title><canvas id="c" style="width:160px;height:90px"></canvas>
+<script type="module">
+// Chạy mọi chiêu của một bộ quân ở cả bốn chế độ (đầy đủ, ngắn, tắt, bỏ qua giữa chừng) rồi soát trạng thái sân khấu sau khi diễn.
+import { Stage } from '/public/js/scene/stage.js';
+import { Director } from '/public/js/fx/director.js';
+import { loadFinishers } from '/public/js/fx/finishers/index.js';
+const q = new URLSearchParams(location.search); const set = q.get('set') ?? 'codien';
+const st = window.stage = new Stage(document.getElementById('c'), { quality: 0 }); st.noCompile = true; await st.setTheme({ arena: set, set });
+const dir = new Director(st); await loadFinishers(set); const sq = (s) => ((s.charCodeAt(1) - 49) << 4) | (s.charCodeAt(0) - 97);
+const tick = () => new Promise((ok) => { const m = new MessageChannel(); m.port1.onmessage = () => ok(); m.port2.postMessage(0); });
+const bad = []; const err = console.error; console.error = (...a) => { bad.push(a.map((x) => x?.stack ?? String(x)).join(' ').slice(0, 300)); err(...a); };
+const times = {};
+const FROM = { 1: ['d4', 'e5'], 2: ['c3', 'd5'], 3: ['a1', 'h8'], 4: ['e1', 'e8'], 5: ['d4', 'd5'], 6: ['d4', 'e4'] };
+async function one(type, color, mode, skipAt) {
+  dir.clear(); st.clearPieces(); dir.mode = mode; const [a, b] = FROM[type]; const vt = 1 + ((type + color) % 5);
+  st.setPosition([{ sq: sq(a), type, color }, { sq: sq(b), type: vt, color: 1 - color }, { sq: sq('g1'), type: 6, color: 0 }, { sq: sq('g8'), type: 6, color: 1 }]);
+  let done = false; const at = st.pieceAt(sq(a)); dir.capture({ attacker: at, victim: st.pieceAt(sq(b)), to: sq(b) }).then(() => { done = true; });
+  let t = 0; for (let i = 0; i < 900 && !done; i++) { if (skipAt && t > skipAt) dir.skip(); st.step(1 / 60, false); await tick(); t += 1 / 60; }
+  const n = `${set}/${type}/${color}/${mode}${skipAt ? '/skip' : ''}`; if (!skipAt && color === 0) times[`${type}${mode}`] = +t.toFixed(2);
+  if (!done) bad.push(n + ' không kết thúc');
+  for (let i = 0; i < 60; i++) { st.step(1 / 60, false); if (i % 4 === 0) await tick(); }
+  const p = st.pieceAt(sq(b)); const g = p?.group.position; const [x, z] = [(sq(b) & 7) - 3.5, 3.5 - (sq(b) >> 4)];
+  if (p !== at || st.pieces.size !== 3 && st.pieces.length !== 3) bad.push(n + ` sai quân (${st.pieces.size ?? st.pieces.length})`);
+  if (!g || Math.hypot(g.x - x, g.z - z) > 0.01 || Math.abs(g.y) > 0.02) bad.push(n + ' sai chỗ ' + JSON.stringify(g));
+  if (Math.abs(p.rig.scale.x - 1) > 0.02 || p.rig.rotation.x || !p.group.visible) bad.push(n + ' chưa về tư thế gốc');
+  if (dir.busy || st.scale !== 1 || st.rig.shot.on > 0.001) bad.push(n + ` máy quay/tốc độ ${dir.busy} ${st.scale} ${st.rig.shot.on}`);
+  for (const [k, u] of Object.entries(st.post.fx)) if (['uChroma', 'uSpeed', 'uImpact', 'uDesat', 'uBars', 'uRadial', 'uFlash', 'uWarp'].includes(k)) { const v = typeof u.value === 'number' ? u.value : u.value.w ?? 0; if (Math.abs(v) > 0.02) bad.push(n + ` còn hiệu ứng ${k}=${v}`); }
+}
+for (const type of [1, 2, 3, 4, 5, 6]) for (const color of [0, 1]) { await one(type, color, 'full'); if (color === 0) { await one(type, color, 'short'); await one(type, color, 'off'); } await one(type, color, 'full', 0.4 + type * 0.2); }
+// Phong cấp và chiếu hết.
+for (const [mode, skip] of [['full'], ['off'], ['full', 0.5]]) {
+  dir.clear(); st.clearPieces(); dir.mode = mode; st.setPosition([{ sq: sq('e8'), type: 1, color: 0 }, { sq: sq('g1'), type: 6, color: 0 }, { sq: sq('g8'), type: 6, color: 1 }, { sq: sq('f8'), type: 4, color: 1 }]);
+  let done = false; let t = 0; dir.promote({ pawn: st.pieceAt(sq('e8')), type: 5 }).then(() => { done = true; }); while (!done && t < 9) { if (skip && t > skip) dir.skip(); st.step(1 / 60, false); await tick(); t += 1 / 60; }
+  times[`promo-${mode}${skip ? '-skip' : ''}`] = +t.toFixed(2); if (!done || st.pieceAt(sq('e8'))?.type !== 5) bad.push(`${set} phong cấp ${mode} hỏng`);
+  done = false; t = 0; dir.mate({ king: st.pieceAt(sq('g8')), by: st.pieceAt(sq('e8')) }).then(() => { done = true; }); while (!done && t < 9) { if (skip && t > skip) dir.skip(); st.step(1 / 60, false); await tick(); t += 1 / 60; }
+  times[`mate-${mode}${skip ? '-skip' : ''}`] = +t.toFixed(2); if (!done || dir.busy || st.rig.shot.on > 0.001) bad.push(`${set} chiếu hết ${mode} hỏng`);
+}
+window.result = { set, bad: [...new Set(bad)].slice(0, 30), times }; window.ready = true;
+</script>

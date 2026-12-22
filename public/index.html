@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi" data-skin="cotrang">
+<head>
+<meta charset="utf-8">
+<title>Chiếu Bí</title>
+<meta name="claude:search" content="Chiếu Bí là game cờ vua 3D chơi ngay trên trình duyệt theo luật quốc tế FIDE, có sáu bối cảnh: cổ trang, truyện tranh, siêu anh hùng, thế giới khối, neon và cổ điển. Mỗi lần ăn quân là một màn kết liễu điện ảnh, tổng cộng 36 chiêu. Chơi với máy bảy cấp độ, hai người một máy, online với bạn bè bằng mã phòng, giải cờ thế hoặc xem lại ván kinh điển. Tên gọi khác: cờ vua 3D, 3D chess game.">
+<meta name="description" content="Cờ vua 3D với sáu bối cảnh và 36 chiêu kết liễu. Chơi với máy, với bạn bè online hoặc hai người một máy, theo luật quốc tế.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c090b">
+<link rel="icon" href="./assets/img/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.json">
+<link rel="stylesheet" href="./css/fonts.css">
+<link rel="stylesheet" href="./css/app.css">
+<link rel="modulepreload" href="./vendor/three.js">
+<link rel="modulepreload" href="./js/app/world.js">
+<link rel="modulepreload" href="./js/app/app.js">
+<link rel="modulepreload" href="./js/app/match.js">
+<link rel="modulepreload" href="./js/scene/stage.js">
+<link rel="modulepreload" href="./js/scene/piece-material.js">
+<link rel="modulepreload" href="./js/fx/director.js">
+<link rel="modulepreload" href="./js/fx/core.js">
+<link rel="modulepreload" href="./js/chess/core.js">
+<link rel="modulepreload" href="./js/chess/game.js">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Bàn cờ 3D. Dùng phím mũi tên để chọn ô, Enter để đi quân."></canvas>
+<div id="ui"></div>
+<div id="load" role="status">
+  <div class="load-in">
+    <p class="mark">Chiếu Bí</p>
+    <div class="load-row" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p id="load-text">Đang bày quân lên bàn</p>
+  </div>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="say" class="sr" role="status" aria-live="polite"></div>
+<noscript><p class="nojs">Chiếu Bí cần JavaScript để chạy. Hãy bật JavaScript rồi tải lại trang.</p></noscript>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

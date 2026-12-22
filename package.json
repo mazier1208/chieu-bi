@@ -1,0 +1,28 @@
+{
+  "name": "chieu-bi",
+  "version": "1.0.0",
+  "description": "Chiếu Bí - cờ vua 3D nhiều bối cảnh với chiêu kết liễu điện ảnh, chơi với máy hoặc online",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/unit/*.test.mjs\"",
+    "build:models": "node tools/build-models.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "chess.js": "^1.4.0",
+    "esbuild": "^0.25.12",
+    "meshoptimizer": "^0.22.0",
+    "three": "0.186.1"
+  },
+  "optionalDependencies": {
+    "pg": "^8.23.1"
+  },
+  "license": "MIT"
+}

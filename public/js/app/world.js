@@ -1,0 +1,70 @@
+// Thế giới 3D dùng chung cho cả trò chơi: sân khấu, đạo diễn, đổi bối cảnh, màn chào tự diễn.
+import { Stage } from '../scene/stage.js';
+import { ARENAS } from '../scene/arenas/index.js';
+import { PieceSet } from '../scene/pieces.js';
+import { Director } from '../fx/director.js';
+import { Game } from '../chess/game.js';
+import { audio } from '../audio/index.js';
+import { FAMOUS } from './data.js';
+import { settings } from './store.js';
+
+const PI = Math.PI;
+export const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+export const reducedMotion = () => settings.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const layout = (game) => game.pieces().map((p) => ({ sq: p.square, type: p.type, color: p.color }));
+
+export class World {
+  constructor(canvas, { quality = settings.quality, still = false } = {}) {
+    this.canvas = canvas; this.stage = new Stage(canvas, { quality, preserve: still }); this.dir = new Director(this.stage, { sfx: (n, o) => { if (!this.mute) audio.play(n, o); } });
+    if (still) this.stage.noCompile = true;
+    this.dir.onCinema = (on, f) => { this.onCinema?.(on, f); audio.duck(on && !this.mute); }; this.calm(); this.portrait = innerWidth < innerHeight;
+  }
+  calm() { const r = reducedMotion(); this.stage.rig.reduced = r; this.dir.fx.gentle = r; this.dir.mode = this.demo ? (r ? 'off' : 'full') : r && settings.finisher === 'full' ? 'short' : settings.finisher; }
+  // Tải trước mã bối cảnh và mô hình quân, để lúc đổi chỉ mất một nhịp tối màn hình.
+  preload({ arena, set }) { const c = this.stage.quality; return Promise.all([ARENAS[arena].load(), PieceSet.load(set, { low: c.low, high: c.high })]); }
+  async theme(arena, set, { instant = false } = {}) {
+    const token = (this.ttoken = {}); const { stage } = this;
+    if (stage.theme?.arena === arena && stage.theme?.set === set) return true;
+    await this.preload({ arena, set }); if (this.ttoken !== token) return false;
+    const smooth = !instant && stage.theme && !reducedMotion();
+    if (smooth) await stage.fade(1, 0.22); if (this.ttoken !== token) return false;
+    if (this.dir.active) { this.dir.skip(); await this.idle(); }
+    this.dir.clear(); await stage.setTheme({ arena, set }); if (this.ttoken !== token) return false;
+    audio.setTheme(arena, set); this.onTheme?.(arena, set);
+    if (stage.fading) stage.fade(0, 0.45);
+    clearTimeout(this.prep); this.prep = setTimeout(() => this.dir.prepare(), 600); return true;
+  }
+  async idle() { for (let i = 0; i < 200 && this.dir.active; i++) await wait(16); }
+
+  // Góc nhìn mặc định của mỗi bên. top: nhìn thẳng từ trên xuống.
+  view(color = 0, { top = false, instant = false, zoom } = {}) { this.portrait = innerWidth < innerHeight; this.stage.rig.view({ az: color ? PI : 0, pol: top ? 0.12 : this.portrait ? 0.56 : 0.86, zoom: zoom ?? 1, instant }); this.stage.setSide(color); }
+  insets(i, instant) { this.stage.setInsets({ left: 0, right: 0, top: 0, bottom: 0, ...i }, instant); }
+  set(game) { this.dir.clear(); this.stage.setPosition(layout(game)); }
+  marks(m) { this.stage.marks(m); }
+
+  // Diễn một nước đi trên bàn.
+  async play(info, { mode, quick } = {}) {
+    const { stage, dir } = this; const p = stage.pieceAt(info.from); if (!p) return false;
+    if (mode) dir.mode = mode; else this.calm();
+    if (info.castle) { const row = info.to & 0x70; const rook = stage.pieceAt(row | (info.castle === 'K' ? 7 : 0)); if (quick || !rook) { await Promise.all([dir.move({ piece: p, to: info.to, quick }), rook && dir.move({ piece: rook, to: row | (info.castle === 'K' ? 5 : 3), quick })]); } else await dir.castle({ king: p, rook, kingTo: info.to, rookTo: row | (info.castle === 'K' ? 5 : 3) }); } else if (info.captured) { const v = stage.pieceAt(info.captureSquare); if (v) await dir.capture({ attacker: p, victim: v, to: info.to, mode: quick ? 'off' : dir.mode }); else await dir.move({ piece: p, to: info.to, quick }); } else await dir.move({ piece: p, to: info.to, quick });
+    if (info.promotion) { const q = stage.pieceAt(info.to); if (q && q.type === 1) { if (quick) { stage.removePiece(q); stage.addPiece(info.promotion, info.color, info.to); } else await dir.promote({ pawn: q, type: info.promotion }); } }
+    return true;
+  }
+  // Sửa lại bàn nếu hình ảnh lệch với thế cờ thật.
+  sync(game) { const want = game.pieces(); const s = this.stage; const same = want.length === s.pieces.length && want.every((w) => { const p = s.pieceAt(w.square); return p && p.type === w.type && p.color === w.color; }); if (!same) s.setPosition(layout(game)); return same; }
+
+  // ---- Màn chào: tự diễn lại các ván kinh điển ----
+  async attract() {
+    if (this.demo) return; const token = (this.demo = {}); this.mute = true; this.calm(); const { stage } = this; const on = () => this.demo === token; let k = Math.floor(Math.random() * 3);
+    const still = reducedMotion(); stage.rig.drift = still ? 0 : 0.05; this.stage.locked = false;
+    this.view(0); stage.rig.view({ az: 0.62, pol: this.portrait ? 0.92 : 1.02, zoom: this.portrait ? 0.86 : 0.97 });
+    while (on()) {
+      const f = FAMOUS[k++ % FAMOUS.length]; const g = new Game(); const list = f.san.split(' '); const start = f.id === 'the-ky' ? 18 : f.id === 'kasparov' ? 24 : 5; for (let i = 0; i < start; i++) g.move(list[i]);
+      this.set(g); this.marks({}); if (still) return; await wait(1500);
+      for (let i = start; i < list.length && on(); i++) { const info = g.move(list[i]); await this.play(info, { mode: 'full' }); if (!on()) return; this.marks({ [info.from]: { last: 1 }, [info.to]: { last: 1 } }); if (info.mate) { this.marks({ [info.to]: { last: 1 } }); await this.mate(g); } else await wait(info.captured ? 850 : 520); }
+      if (on()) await wait(1800); if (on()) { await stage.fade(1, 0.4); this.set(g.reset()); stage.fade(0, 0.5); }
+    }
+  }
+  stopAttract() { if (!this.demo) return; this.demo = null; this.mute = false; this.stage.rig.drift = 0; this.dir.clear(); this.calm(); if (this.stage.fading) this.stage.fade(0, 0.3); }
+  async mate(game) { const loser = game.pos.side; const king = this.stage.pieces.find((p) => p.type === 6 && p.color === loser && !p.gone); const last = game.history.at(-1); if (king) await this.dir.mate({ king, by: this.stage.pieceAt(last.to), title: 'CHIẾU BÍ!' }); }
+}

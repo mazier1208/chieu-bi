@@ -1,0 +1,16 @@
+# Cấu hình cho Render: New > Blueprint, chọn kho mã chứa tệp này.
+# Gói miễn phí không giữ tệp trên đĩa, nên hãy điền DATABASE_URL trỏ tới một PostgreSQL để không mất tài khoản.
+services:
+  - type: web
+    name: chieu-bi
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false

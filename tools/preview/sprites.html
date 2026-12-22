@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>Ảnh nhỏ quân cờ</title><style>html,body{margin:0;background:transparent}</style><canvas id="c" width="960" height="368"></canvas>
+<script type="module">
+// Vẽ 12 quân (6 loại × 2 bên) nền trong suốt, dùng cho bảng phong cấp, quân bị ăn và phòng kết liễu.
+import * as THREE from '/public/vendor/three.js';
+import { PieceSet } from '/public/js/scene/pieces.js';
+import { globalUniforms } from '/public/js/scene/piece-material.js';
+const q = new URLSearchParams(location.search); const id = q.get('set') ?? 'codien';
+const cv = document.getElementById('c'); const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true });
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = { codien: 1.08, cotrang: 1.2, truyentranh: 1, sieuanhhung: 1.1, khoi: 0.92, neon: 1.1 }[id]; r.setClearColor(0, 0); r.autoClear = false;
+const scene = new THREE.Scene(); const e = new THREE.Scene(); e.background = new THREE.Color('#7c848e');
+const add = (c, i, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); e.add(m); };
+add('#fff', 14, 0, 9, 0, 6, .2, 6); add('#ffe9cf', 9, -9, 4, 4, .2, 5, 6); add('#cfe2ff', 8, 9, 4, 0, .2, 5, 6); add('#ffffff', 5, 0, 3, 10, 6, 3, .2); add('#15161a', 1, 0, -5, 0, 30, .2, 30);
+scene.environment = new THREE.PMREMGenerator(r).fromScene(e, .03).texture; scene.environmentIntensity = .9;
+const sun = new THREE.DirectionalLight('#fff6ea', 2.6); sun.position.set(-3, 6, 5); scene.add(sun, new THREE.HemisphereLight('#ffffff', '#6a6f7a', .5));
+const set = await PieceSet.load(id, { low: false, high: true }); const cam = new THREE.PerspectiveCamera(16, 160 / 184, .1, 60); globalUniforms.uTime.value = 1.3;
+const W = 160, H = 184; r.clear();
+for (let color = 0; color < 2; color++) for (let t = 1; t <= 6; t++) {
+  const p = set.create(t, color); p.group.rotation.y = t === 2 ? .95 : .42; p.group.position.set(0, 0, 0); if (p.nodes.spin) p.nodes.spin.rotation.y = .5; scene.add(p.group); p.group.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(p.group); const s = b.getSize(new THREE.Vector3()); const need = Math.max(s.y * 1.0 + s.z * .22, Math.hypot(s.x, s.z) * .93 * H / W); const span = need * .72 + 1.72 * .28; const d = span * .505 / Math.tan(8 * Math.PI / 180);
+  const cy = (b.min.y + b.max.y) / 2; cam.position.set(0, cy + Math.sin(.2) * d, Math.cos(.2) * d); cam.lookAt(0, cy, 0);
+  r.setViewport((t - 1) * W, (1 - color) * H, W, H); r.setScissor((t - 1) * W, (1 - color) * H, W, H); r.setScissorTest(true); r.clear(); r.render(scene, cam); p.group.removeFromParent();
+}
+window.png = cv.toDataURL('image/png'); window.ready = true;
+</script>

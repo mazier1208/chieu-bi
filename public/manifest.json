@@ -1,0 +1,1 @@
+{ "name": "Chiếu Bí", "short_name": "Chiếu Bí", "description": "Cờ vua 3D với chiêu kết liễu", "lang": "vi", "start_url": "./", "display": "standalone", "orientation": "any", "background_color": "#0c090b", "theme_color": "#0c090b", "icons": [{ "src": "./assets/img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

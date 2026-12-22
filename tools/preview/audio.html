@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>Kiểm tra âm thanh</title>
+<script type="module">
+// Dựng từng âm thanh bằng OfflineAudioContext rồi đo đỉnh, độ lớn và độ dài.
+import { Synth } from '/public/js/audio/synth.js'; import { SFX, PLACE } from '/public/js/audio/sfx.js'; import { Music, SONGS } from '/public/js/audio/music.js'; import { buildGraph } from '/public/js/audio/index.js';
+const sr = 22050; const out = {}; const measure = (b) => { const d = b.getChannelData(0); let p = 0; let e = 0; let last = 0; let nan = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (!(v >= 0)) nan++; if (v > p) p = v; e += v * v; if (v > 0.01) last = i; } return { peak: +p.toFixed(2), rms: +Math.sqrt(e / Math.max(1, last)).toFixed(3), len: +(last / sr).toFixed(2), ...(nan ? { nan } : {}) }; };
+const list = [...Object.entries(SFX), ...Object.entries(PLACE).map(([k, f]) => [`place-${k}`, f])];
+for (const [k, f] of list) { const c = new OfflineAudioContext(2, sr * 4, sr); const g = buildGraph(c); const s = new Synth(c, g.sfx.dry, g.sfx.wet); f(s.at(0.02)); out[k] = measure(await c.startRendering()); }
+const songs = {}; for (const id of Object.keys(SONGS)) { const c = new OfflineAudioContext(2, sr * 24, sr); const g = buildGraph(c); g.music.dry.gain.value = 0.45 ** 1.5; const s = new Synth(c, g.music.dry, g.music.wet); const m = new Music(s); s.voices = -9999; m.song = SONGS[id]; m.i = 0; m.bar = 2; m.st = {}; m.next = 0.05; m.pump(23); songs[id] = measure(await c.startRendering()); }
+window.result = { out, songs, used: null }; window.ready = true;
+</script>

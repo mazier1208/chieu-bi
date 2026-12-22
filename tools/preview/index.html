@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>Xem trước quân cờ</title>
+<style>html,body{margin:0;height:100%;background:#222;overflow:hidden}canvas{display:block}</style>
+<script type="module">
+import * as THREE from '/public/vendor/three.js';
+import { loadModels } from '/public/js/scene/models.js';
+import { createPieceMaterial, compilePalette, createOutlineMaterial, globalUniforms } from '/public/js/scene/piece-material.js';
+const q = new URLSearchParams(location.search);
+const set = q.get('set') ?? 'classic';
+const { PREVIEW } = await import('/tools/preview/palettes.js');
+const conf = PREVIEW[set] ?? PREVIEW.classic;
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setSize(innerWidth, innerHeight); r.setPixelRatio(1); document.body.append(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = conf.exposure ?? 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(conf.bg ?? '#3b4148');
+// Môi trường phản chiếu đơn giản: hộp sáng.
+{ const e = new THREE.Scene(); e.background = new THREE.Color(conf.env ?? '#6d7680');
+  const add = (c, i, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); e.add(m); };
+  add('#fff', 14, 0, 9, 0, 6, .2, 6); add('#ffe0b8', 9, -9, 4, 4, .2, 5, 6); add('#b8d4ff', 7, 9, 4, -3, .2, 5, 6); add('#15161a', 1, 0, -5, 0, 30, .2, 30);
+  const p = new THREE.PMREMGenerator(r); scene.environment = p.fromScene(e, 0.03).texture; scene.environmentIntensity = conf.envI ?? .7; }
+const sun = new THREE.DirectionalLight('#fff3e0', 2.6); sun.position.set(-4, 8, 5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02;
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: conf.floor ?? '#585f66', roughness: .8 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const models = await loadModels(`/public/assets/models/${set}.json`);
+const names = (q.get('only') ?? 'pawn,rook,knight,bishop,queen,king').split(',').filter((n) => models[n]);
+const sides = q.get('side') ? [Number(q.get('side'))] : [0, 1];
+const turn = Number(q.get('turn') ?? 25) * Math.PI / 180;
+let tri = 0;
+sides.forEach((side, row) => names.forEach((n, i) => {
+  const mat = createPieceMaterial({ palette: compilePalette(conf.sides[side]), style: conf.style ?? 'pbr', rim: conf.rim?.[side] ?? '#fff', rimPower: conf.rimPower ?? .3, edge: conf.edge ?? .6 });
+  const g = new THREE.Group();
+  const src = models[(side ? `${n}_b` : n)] ?? models[n];
+  for (const [node, d] of Object.entries(src)) { const geo = q.get('low') ? d.low : d.high; tri += geo.index.count / 3; const m = new THREE.Mesh(geo, mat); m.position.fromArray(d.pivot); m.castShadow = m.receiveShadow = true; g.add(m);
+    if (conf.style === 'toon') { const o = new THREE.Mesh(geo, createOutlineMaterial({ width: .014, fx: mat.fx })); o.position.copy(m.position); g.add(o); } }
+  g.position.set((i - (names.length - 1) / 2) * 1.0, 0, sides.length > 1 ? (row ? -.75 : .75) : 0); g.position.y = Number(q.get('lift') ?? 0); g.children.forEach((m, i) => { if (i === 1 && q.get('jaw')) m.rotation.x = Number(q.get('jaw')); }); g.rotation.y = turn + (n === 'knight' ? Number(q.get('kturn') ?? 40) * Math.PI / 180 : 0); scene.add(g);
+}));
+const cam = new THREE.PerspectiveCamera(Number(q.get('fov') ?? 28), innerWidth / innerHeight, .1, 100);
+const dist = Number(q.get('dist') ?? 9); const pitch = Number(q.get('pitch') ?? 22) * Math.PI / 180; const ty = Number(q.get('ty') ?? .7);
+cam.position.set(0, ty + Math.sin(pitch) * dist, Math.cos(pitch) * dist); cam.lookAt(0, ty, 0);
+globalUniforms.uTime.value = 1.3;
+r.render(scene, cam); r.render(scene, cam);
+console.log('triangles', tri); window.ready = true;
+</script>

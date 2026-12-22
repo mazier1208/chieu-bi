@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><title>Xem trước chiêu kết liễu</title>
+<link rel="stylesheet" href="/public/css/fonts.css">
+<style>html,body{margin:0;background:#000}#c{position:fixed;left:-4000px;top:0}#sheet{display:block}</style>
+<canvas id="c"></canvas><canvas id="sheet"></canvas>
+<script type="module">
+import { Stage } from '/public/js/scene/stage.js';
+import { Director } from '/public/js/fx/director.js';
+import { loadFinishers } from '/public/js/fx/finishers/index.js';
+const q = new URLSearchParams(location.search);
+const num = (k, d) => Number(q.get(k) ?? d);
+const W = num('w', 640), H = num('h', 360), cols = num('cols', 4), N = num('n', 12);
+const cv = document.getElementById('c'); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+const st = window.stage = new Stage(cv, { quality: num('q', 1), preserve: true }); st.noCompile = true;
+const set = q.get('set') ?? 'codien'; const arena = q.get('arena') ?? set;
+await st.setTheme({ arena, set });
+await Promise.all([...document.fonts].filter((f) => /Bangers|Handjet|Charm|Yeseva|Saira|Chakra/.test(f.family)).map((f) => f.load().catch(() => {})));
+const dir = window.dir = new Director(st); await loadFinishers(set);
+const T = { p: 1, n: 2, b: 3, r: 4, q: 5, k: 6 };
+const sq = (s) => ((s.charCodeAt(1) - 49) << 4) | (s.charCodeAt(0) - 97);
+const type = q.get('type') ?? 'p'; const col = num('color', 0);
+const from = { p: 'd4', n: 'c3', b: 'b2', r: 'e2', q: 'b2', k: 'd4' }[type]; const to = { p: 'e5', n: 'd5', b: 'e5', r: 'e5', q: 'e5', k: 'e5' }[type];
+const A = q.get('from') ?? from, B = q.get('to') ?? to;
+const setup = () => {
+  dir.clear(); st.clearPieces();
+  st.setPosition([{ sq: sq(A), type: T[type], color: col }, { sq: sq(B), type: T[q.get('victim') ?? 'n'], color: 1 - col },
+    ...['g1:k0', 'f1:r0', 'a2:p0', 'g2:p0', 'h2:p0', 'f3:n0', 'c4:b0', 'g8:k1', 'd8:q1', 'a8:r1', 'f8:r1', 'a7:p1', 'b7:p1', 'c7:p1', 'g7:p1', 'h7:p1', 'd6:p1', 'e6:b1', 'c6:n1'].map((s) => { const [p, r] = s.split(':'); return { sq: sq(p), type: T[r[0]], color: +r[1] }; }).filter((p) => p.sq !== sq(A) && p.sq !== sq(B))]);
+  st.rig.view({ az: num('az', col ? 180 : 0) * Math.PI / 180, pol: .86, zoom: 1, instant: true });
+  st.time = 5;
+};
+const tick = () => new Promise((ok) => { const m = new MessageChannel(); m.port1.onmessage = () => ok(); m.port2.postMessage(0); });
+const dt = 1 / 60;
+async function play(onFrame) {
+  setup(); for (let i = 0; i < 6; i++) st.step(dt, false);
+  let done = false; const mode = q.get('mode') ?? 'full'; let t = 0;
+  const go = q.get('scene') === 'mate' ? dir.mate({ king: st.pieceAt(sq('g8')), by: st.pieceAt(sq(A)) }) : q.get('scene') === 'promo' ? dir.promote({ pawn: st.pieceAt(sq(A)), type: 5 }) : dir.capture({ attacker: st.pieceAt(sq(A)), victim: st.pieceAt(sq(B)), to: sq(B), mode });
+  go.then(() => { done = true; });
+  for (let i = 0; i < 1500 && !done; i++) { const f = onFrame?.(t, i); st.step(dt, !!f); if (f) f(); await tick(); await tick(); t += dt; }
+  return t;
+}
+const len = window.total = await play();
+const t0 = num('t0', 0), t1 = num('t1', len);
+const rows = Math.ceil(N / cols); const sheet = document.getElementById('sheet'); sheet.width = cols * W; sheet.height = rows * H; const g = sheet.getContext('2d');
+let k = 0;
+await play((t) => { if (k >= N || t < t0 + ((t1 - t0) * (k + .5)) / N) return null; const i = k++; return () => { g.drawImage(cv, (i % cols) * W, Math.floor(i / cols) * H, W, H); g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText(t.toFixed(2) + 's', (i % cols) * W + 6, Math.floor(i / cols) * H + 16); }; });
+console.log('thời lượng', set, type, len.toFixed(2));
+window.ready = true;
+</script>
