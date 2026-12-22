@@ -11,7 +11,7 @@ const ICONS = {
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6', cup: 'M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 5.5H4c0 3 1.2 5 3.7 5M16.5 5.5H20c0 3-1.2 5-3.7 5M12 14v3.5M8.5 20.5h7c0-2-1.3-3-3.5-3s-3.5 1-3.5 3z',
   book: 'M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13', copy: 'M9 9h11v11H9zM5.5 15H4V4h11v1.5', link: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   chat: 'M4 5h16v11H10.5L6 20v-4H4z', eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2',
-  home: 'M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z', again: 'M20 11a8 8 0 1 0-2.3 6M20 5v6h-6', exit: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9', dice: 'M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01', bolt: 'M13 3L5 14h6l-1 7 8-11h-6z', lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  cloud: 'M7 18.5h10.3a3.7 3.7 0 0 0 .6-7.3A6 6 0 0 0 6.6 9.9 4.4 4.4 0 0 0 7 18.5z', home: 'M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z', again: 'M20 11a8 8 0 1 0-2.3 6M20 5v6h-6', exit: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9', dice: 'M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01', bolt: 'M13 3L5 14h6l-1 7 8-11h-6z', lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
 };
 export function icon(name, size = 22) {
   const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', size); s.setAttribute('height', size); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true');

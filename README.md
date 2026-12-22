@@ -69,7 +69,7 @@ Máy chủ chạy một tiến trình và giữ các phòng đang đấu trong b
 | Mũi tên trên bàn cờ, `Enter` | Chọn ô và đi quân |
 | `←` `→` | Xem lại từng nước |
 | `Space`, `Enter`, `Esc` hoặc chạm | Bỏ qua màn kết liễu |
-| N | Bật hoặc tắt năng lực (chế độ Giữ Thành Phố) |
+| N | Bật hoặc tắt năng lực (Giữ Thành Phố), cân đẩu vân (Thỉnh Kinh) |
 
 ## Dành cho người sửa mã
 

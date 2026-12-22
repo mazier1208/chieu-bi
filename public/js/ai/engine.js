@@ -1,6 +1,6 @@
 // Bộ máy cờ: tìm kiếm PVS lặp sâu dần với bảng băm, bỏ lượt, giảm độ sâu nước muộn, tìm kiếm tĩnh
 // và hàm lượng giá chuyển dần từ trung cuộc sang tàn cuộc.
-import { Position, WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, moveTo, moveCaptured, movePromo, movePiece, moveToUci } from '../chess/core.js';
+import { Position, WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, moveTo, moveCaptured, movePromo, movePiece } from '../chess/core.js';
 
 const INF = 32000;
 export const MATE = 31000;
@@ -98,7 +98,7 @@ export class Engine {
       const mn = c ? bMin : wMin;
       const mx = c ? bMax : wMax;
       for (let i = 0; i < count[c]; i++) {
-        const s = list[(c << 4) | i];
+        const s = list[(c << 5) | i];
         if ((board[s] & 7) !== PAWN) continue;
         const f = (s & 7) + 1;
         const r = s >> 4;
@@ -115,7 +115,7 @@ export class Engine {
       let e = 0;
       let bishops = 0;
       for (let i = 0; i < count[c]; i++) {
-        const s = list[(c << 4) | i];
+        const s = list[(c << 5) | i];
         const p = board[s];
         const type = p & 7;
         m += PST_MG[(p << 7) | s];
@@ -268,7 +268,7 @@ export class Engine {
   hasPieces(pos) {
     const c = pos.side;
     for (let i = 0; i < pos.count[c]; i++) {
-      const t = pos.board[pos.list[(c << 4) | i]] & 7;
+      const t = pos.board[pos.list[(c << 5) | i]] & 7;
       if (t > PAWN && t < KING) return true;
     }
     return false;
@@ -427,12 +427,12 @@ export class Engine {
       score = s;
       if (this.rootBest) result = { move: this.rootBest, score, depth: d };
       const spent = performance.now() - this.start;
-      if (limits.onInfo) limits.onInfo({ ...result, uci: moveToUci(result.move), nodes: this.nodes, time: spent });
+      if (limits.onInfo) limits.onInfo({ ...result, uci: pos.uci(result.move), nodes: this.nodes, time: spent });
       if (Math.abs(score) > MATE_ZONE && MATE - Math.abs(score) <= d) break;
       if (legal.length === 1 && !limits.depth) break;
       if (spent > (limits.time ?? Infinity) * 0.55) break;
     }
-    return { ...result, uci: moveToUci(result.move), nodes: this.nodes, time: performance.now() - this.start, pv: this.pv(pos, result.move) };
+    return { ...result, uci: pos.uci(result.move), nodes: this.nodes, time: performance.now() - this.start, pv: this.pv(pos, result.move) };
   }
 
   // Điểm của từng nước ở gốc, dùng cho các cấp độ yếu cần chọn nước "không hoàn hảo".
@@ -442,12 +442,13 @@ export class Engine {
     for (const m of pos.legalMoves()) {
       pos.make(m);
       let s;
-      if (pos.half >= 100 || this.isRepetition(pos)) s = 0;
+      if (pos.won) s = MATE - 1;
+      else if (pos.half >= 100 || this.isRepetition(pos)) s = 0;
       else if (!pos.hasLegalMove()) s = pos.inCheck() ? MATE - 1 : 0;
       else if (depth <= 1) s = useQuiesce ? -this.quiesce(pos, -INF, INF, 1) : -this.evaluate(pos);
       else s = -this.search(pos, depth - 1, -INF, INF, 1, true);
       pos.unmake();
-      out.push({ move: m, uci: moveToUci(m), score: s });
+      out.push({ move: m, uci: pos.uci(m), score: s });
     }
     return out.sort((x, y) => y.score - x.score);
   }
@@ -457,8 +458,8 @@ export class Engine {
     let m = first;
     while (m && line.length < 8) {
       if (!pos.legalMoves().includes(m)) break;
+      line.push(pos.uci(m));
       pos.make(m);
-      line.push(moveToUci(m));
       const idx = pos.lo & TT_MASK;
       m = this.ttFlag[idx] && this.ttLo[idx] === pos.lo && this.ttHi[idx] === pos.hi ? this.ttMove[idx] : 0;
       if (this.isRepetition(pos)) break;

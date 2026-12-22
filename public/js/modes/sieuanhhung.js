@@ -99,7 +99,7 @@ export class CityPosition extends Position {
     const { board, list, count, side } = this;
     const them = side ^ 1;
     for (let i = 0; i < count[side]; i++) {
-      const from = list[(side << 4) | i];
+      const from = list[(side << 5) | i];
       const piece = board[from];
       const type = piece & 7;
       const step = (to, take) => {
@@ -168,6 +168,7 @@ export class CityGame extends Game {
 
 const mode = {
   id: 'sieuanhhung', name: 'Giữ Thành Phố', rulesVersion: 1, secret: false, arena: 'sieuanhhung', set: 'sieuanhhung', goal: RULES.goal,
+  power: { name: 'Năng lực', word: 'năng lực', icon: 'bolt', off: 'Bỏ năng lực' }, finale: { points: ['Thành phố an toàn!', `đủ ${RULES.goal} điểm`, 'orbital'] },
   about: ['Giữ các trạm đang sáng để ghi điểm.', 'Sau mỗi 10 lượt đi, trạm sáng chuyển sang chỗ khác.', 'Đủ 30 điểm hoặc chiếu hết là thắng.'],
   create: (fen, start) => new CityGame(fen, start),
 };

@@ -3,7 +3,7 @@ import {
   Position, START_FEN, WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   FLAG_CASTLE, FLAG_EP, POWER, TYPE_LETTERS,
   fileOf, rankOf, squareName, parseSquare, pieceType, pieceColor,
-  moveFrom, moveTo, moveCaptured, movePromo, moveFlags, movePiece, moveToUci,
+  moveFrom, moveTo, moveCaptured, movePromo, moveFlags, movePiece,
 } from './core.js';
 
 export const REASONS = {
@@ -21,6 +21,7 @@ export const REASONS = {
   timeoutDraw: 'Hết giờ nhưng đối thủ không đủ quân chiếu hết',
   aborted: 'Ván cờ bị hủy',
   points: 'Đủ 30 điểm',
+  arrive: 'Đường Tăng tới đích',
 };
 
 const isLightSquare = (s) => ((fileOf(s) + rankOf(s)) & 1) === 1;
@@ -68,8 +69,11 @@ export class Game {
   moves(from) {
     const f = from == null ? -1 : typeof from === 'string' ? parseSquare(from) : from;
     const list = this.ended ? [] : this.pos.legalMoves();
-    return list.filter((m) => f < 0 || moveFrom(m) === f).map(describe);
+    return list.filter((m) => f < 0 || moveFrom(m) === f).map((m) => this.describe(m));
   }
+
+  // Mô tả một nước sắp đi ở thế cờ hiện tại.
+  describe(m) { return describe(m, this.pos.uci(m)); }
 
   inCheck() { return this.pos.inCheck(); }
 
@@ -77,7 +81,7 @@ export class Game {
     const legal = this.pos.legalMoves();
     if (typeof input === 'number') return legal.find((m) => m === input) ?? 0;
     if (typeof input === 'string') {
-      const uci = legal.find((m) => moveToUci(m) === input);
+      const uci = legal.find((m) => this.pos.uci(m) === input);
       if (uci) return uci;
       const clean = cleanSan(input);
       return legal.find((m) => cleanSan(toSan(this.pos, m, legal)) === clean) ?? 0;
@@ -98,7 +102,7 @@ export class Game {
     if (!m) return null;
     const legal = this.pos.legalMoves();
     let san = toSan(this.pos, m, legal);
-    const info = describe(m);
+    const info = this.describe(m);
     info.before = this.pos.fen();
     this.pos.make(m);
     info.check = this.pos.inCheck();
@@ -253,14 +257,14 @@ export class Game {
   }
 }
 
-function describe(m) {
+function describe(m, uci) {
   const flags = moveFlags(m);
   const piece = movePiece(m);
   const to = moveTo(m);
   const color = pieceColor(piece);
   const info = {
     code: m,
-    uci: moveToUci(m),
+    uci,
     from: moveFrom(m),
     to,
     fromName: squareName(moveFrom(m)),
@@ -287,7 +291,8 @@ function normalizePromo(p) {
 const cleanSan = (s) => s.replace(/[+#?!=]/g, '').replace(/0/g, 'O').trim();
 
 // Ký hiệu đại số rút gọn (Phụ lục C của Luật FIDE), chưa gồm dấu + hoặc #.
-export function toSan(pos, m, legal = pos.legalMoves()) {
+export function toSan(pos, m, legal = pos.legalMoves()) { return sanOf(pos, m, legal) + (pos.uci(m).match(/@\w+/)?.[0] ?? ''); }
+function sanOf(pos, m, legal) {
   const flags = moveFlags(m);
   const from = moveFrom(m);
   const to = moveTo(m);

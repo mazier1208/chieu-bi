@@ -10,8 +10,8 @@ const engines = new Map();
 function engineFor(variant) { const k = variant ?? ''; if (!engines.has(k)) engines.set(k, k ? variantEngine(k) : new Engine()); return engines.get(k); }
 
 // Dựng lại thế cờ kèm lịch sử để máy nhận biết lặp thế cờ.
-function rebuild(startFen, uciList, variant) {
-  const game = createGame(variant, startFen || START_FEN);
+function rebuild(startFen, uciList, variant, start) {
+  const game = createGame(variant, startFen || START_FEN, start);
   for (const u of uciList) if (!game.move(u)) throw new Error(`Nước đi không hợp lệ: ${u}`);
   return game.pos;
 }
@@ -19,10 +19,10 @@ function rebuild(startFen, uciList, variant) {
 self.onmessage = (e) => {
   const { id, type } = e.data;
   try {
-    const { startFen, moves = [], level = 3, time, variant } = e.data;
+    const { startFen, moves = [], level = 3, time, variant, start } = e.data;
     const engine = engineFor(variant);
     if (type === 'new') { engine.newGame(); self.postMessage({ id, ok: true }); return; }
-    const pos = rebuild(startFen, moves, variant);
+    const pos = rebuild(startFen, moves, variant, start);
     if (type === 'move') {
       const standard = !variant && (!startFen || startFen === START_FEN);
       const cfg = LEVELS[level - 1];

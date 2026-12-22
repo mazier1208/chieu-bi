@@ -310,7 +310,7 @@ export class Director {
   }
 
   // Nước đi thường.
-  async move({ piece: p, to, color, quick = false, castle = false, leap = false }) {
+  async move({ piece: p, to, color, quick = false, castle = false, leap = false, fly = false }) {
     const { stage } = this;
     const { tl } = stage;
     const [x, z] = squarePos(to);
@@ -322,19 +322,31 @@ export class Director {
     p.busy = true;
     const dropped = dist < 0.75 && f[1] > 0.12;
     const hop = p.name === 'knight' || castle || leap;
-    const dur = quick ? 0.12 : dropped ? 0.13 : min(0.52, 0.24 + dist * 0.05) * (hop ? 1.15 : 1);
-    if (!quick && !dropped) this.sfx(hop ? 'jump' : 'slide', { vol: 0.5 });
+    const dur = quick ? 0.12 : dropped ? 0.13 : fly ? 0.85 + dist * 0.03 : min(0.52, 0.24 + dist * 0.05) * (hop ? 1.15 : 1);
+    if (!quick && !dropped) this.sfx(fly ? 'whoosh' : hop ? 'jump' : 'slide', { vol: fly ? 0.8 : 0.5 });
+    const high = fly ? 2.3 : castle || leap ? 1.7 : 1.15; const puff = (o) => this.fx.emit({ ball: 0.16, speed: [0.1, 0.5], drag: 2, life: [0.45, 0.95], size: [0.1, 0.2], end: 1.9, color: ['#ffffff', '#fff3d2', '#dcebff'], shape: 'puff', add: false, ...o });
+    if (fly && !quick) { puff({ n: 16, at: [f[0], 0.1, f[2]], flat: 0.9, speed: [0.5, 1.4] }); this.fx.ring([f[0], 0, f[2]], { r: 1.1, a: '#ffe29a', b: '#ffffff' }); }
     const yaw = p.yaw; const toward = atan2(x - f[0], z - f[2]);
     const lean = [sin(toward - yaw), cos(toward - yaw)];
     await tl.run(dur, (k, raw) => {
-      g.position.set(f[0] + (x - f[0]) * k, f[1] * (1 - k) + (dropped ? 0 : (hop ? (castle || leap ? 1.7 : 1.15) : 0.13) * 4 * raw * (1 - raw)), f[2] + (z - f[2]) * k);
+      g.position.set(f[0] + (x - f[0]) * k, f[1] * (1 - k) + (dropped ? 0 : (hop ? high : 0.13) * 4 * raw * (1 - raw)), f[2] + (z - f[2]) * k);
       const s = dropped ? 0 : sin(raw * PI) * cos(raw * PI * 0.5) * (hop ? 0.42 : 0.2);
-      p.rig.rotation.set(lean[1] * s, 0, -lean[0] * s);
+      p.rig.rotation.set(lean[1] * s, fly ? raw * PI * 2 : 0, -lean[0] * s);
+      if (fly && !quick && raw > 0.04 && raw < 0.94) puff({ n: 3, ball: 0.3, at: [g.position.x, g.position.y - 0.02, g.position.z] });
     }, dropped ? ease.in2 : ease.io2);
     p.busy = false; p.calm(); p.place(to);
     p.rig.scale.set(1.05, 0.92, 1.05); tl.run(0.16, (k) => p.rig.scale.set(1.05 - 0.05 * k, 0.92 + 0.08 * k, 1.05 - 0.05 * k), ease.out2);
     this.sfx('place');
     if (!quick) landing(this.fx, p, [x, 0, z], hop ? 1 : 0.4);
+  }
+  // Quân xuất hiện giữa ván: bên Đen trồi lên trong khói tím, bên Trắng đáp xuống trong mây vàng.
+  async summon({ type, color, sq, quick = false }) {
+    const { stage, fx } = this; const { tl } = stage; if (stage.pieceAt(sq)) return; const p = stage.addPiece(type, color, sq); if (quick) return;
+    const [x, z] = squarePos(sq); const P = [x, 0, z]; const f = p.fx.uFlash.value; p.busy = true; const a = color ? '#8f35ff' : '#ffcf4a'; const c = new THREE.Color(a).multiplyScalar(1.5); f.set(c.r, c.g, c.b, 1);
+    this.sfx(color ? 'portal' : 'shimmer'); if (color) fx.portal(P, { r: 0.62, life: 1.15, a, b: '#ffd6ff' }); else fx.pillar(P, { r: 0.4, h: 4, dur: 1.1, a, b: '#ffffff', power: 1.3 });
+    fx.emit({ n: 26, at: [x, color ? 0.1 : 0.5, z], ball: 0.25, up: color ? 0.9 : 0.2, speed: [0.3, 1.1], drag: 1.8, life: [0.6, 1.2], delay: [0, 0.35], size: [0.1, 0.24], end: 1.9, color: color ? ['#5a1d9c', '#2a1038', '#8f35ff'] : ['#ffffff', '#fff0c4', '#ffe08a'], shape: 'puff', alpha: 0.75, add: false });
+    await tl.run(0.62, (k) => { p.rig.scale.setScalar(0.15 + 0.85 * k); p.rig.position.y = color ? -0.25 * (1 - k) : 1.7 * (1 - k); p.rig.rotation.y = (1 - k) * (color ? 3 : -7); f.w = 1 - k; }, ease.out3);
+    p.busy = false; p.calm(); p.place(sq); this.sfx('place'); landing(fx, p, P, 0.8); fx.ring(P, { r: 1.2, a, b: '#ffffff' });
   }
   // Vua đi hai ô, xe nhảy qua đầu vua.
   async castle({ king, rook, kingTo, rookTo }) { this.sfx('castle'); await Promise.all([this.move({ piece: king, to: kingTo }), this.move({ piece: rook, to: rookTo, castle: true })]); }

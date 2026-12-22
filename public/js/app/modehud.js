@@ -1,4 +1,4 @@
-// Khung giao diện riêng của chế độ trong ván: bảng điểm Giữ Thành Phố, luật rút gọn, thông báo.
+// Khung giao diện riêng của chế độ trong ván: chọn khung theo chế độ, và bảng điểm của Giữ Thành Phố.
 import { h, fill, btn, ib, icon, dialog, toast, say } from './dom.js';
 import { glyph } from './art.js';
 import { SIDE } from './data.js';
@@ -7,16 +7,20 @@ import { SETS } from '../scene/sets.js';
 import { squarePos } from '../scene/pieces.js';
 import { audio } from '../audio/index.js';
 import { CLUSTERS, RULES } from '../modes/sieuanhhung.js';
+import { journeyPanel, journeyScore, lawBody } from './modehud-tayduky.js';
 
 const at = (c) => CLUSTERS[c].squares.map((s) => 'abcdefgh'[s & 7] + ((s >> 4) + 1)).join(', ');
 const POWERS = [[4, 'Xe', 'Trượt xuyên qua đúng 1 quân, được ăn quân'], [2, 'Mã', 'Nhảy xa hơn: 3 ô rồi rẽ 1 ô, được ăn quân'], [5, 'Hậu', 'Nhảy một nước như Mã, được ăn quân'], [3, 'Tượng', 'Bước 1 ô ngang hoặc dọc vào ô trống'], [1, 'Tốt', 'Bước chéo lên 1 ô trống, không vào hàng cuối']];
 export const powerList = () => h('ul.powers', {}, POWERS.map(([t, n, text]) => h('li', {}, glyph(t, 0, 26), h('b', {}, n), h('span', {}, text))));
-export const rulesDialog = (rules, { ok = 'Đã hiểu' } = {}) => dialog((close) => [h('h2', {}, rules.name), h('.citylaw.txt', {}, h('ol', {}, rules.about.map((t) => h('li', {}, t))),
+const cityLaw = () => [
   h('h3', {}, 'Ghi điểm'), h('p', {}, `Cuối lượt của bạn, nếu bạn có nhiều quân hơn địch trên 4 trạm đang sáng thì được 1 điểm. Vua tính là 2 quân. Ăn Tốt được 1 điểm, ăn quân khác được 2 điểm. Đen bắt đầu với ${RULES.black} điểm vì đi sau.`),
   h('h3', {}, 'Trạm'), h('p', {}, `Trung tâm là ${at(0)}. Hai cánh là ${at(1)}. Trắng đi rồi Đen đi tính là 2 lượt, cứ ${RULES.period} lượt thì đổi cụm.`),
-  h('h3', {}, 'Năng lực'), h('p', {}, `Mỗi khi điểm chạm 5, 10, 15, 20, 25 bạn có thêm 1 lượt năng lực, giữ tối đa ${RULES.hold}. Dùng năng lực thay cho nước đi thường. Vua không có năng lực.`), powerList(), h('p', {}, 'Năng lực không tạo ra chiếu, nhưng dùng được để thoát chiếu.')), btn(ok, () => close(), { cls: 'pri', autofocus: true })], { label: `Luật ${rules.name}`, cls: 'wide' });
+  h('h3', {}, 'Năng lực'), h('p', {}, `Mỗi khi điểm chạm 5, 10, 15, 20, 25 bạn có thêm 1 lượt năng lực, giữ tối đa ${RULES.hold}. Dùng năng lực thay cho nước đi thường. Vua không có năng lực.`), powerList(), h('p', {}, 'Năng lực không tạo ra chiếu, nhưng dùng được để thoát chiếu.')];
+const LAWS = { sieuanhhung: cityLaw, tayduky: lawBody };
+export const rulesDialog = (rules, { ok = 'Đã hiểu' } = {}) => dialog((close) => [h('h2', {}, rules.name), h('.citylaw.txt', {}, h('ol', {}, rules.about.map((t) => h('li', {}, t))), LAWS[rules.id]()), btn(ok, () => close(), { cls: 'pri', autofocus: true })], { label: `Luật ${rules.name}`, cls: 'wide' });
 
-export function modePanel(app, m) {
+export const modePanel = (app, m) => (m.rules.id === 'tayduky' ? journeyPanel(app, m, () => rulesDialog(m.rules)) : cityPanel(app, m));
+function cityPanel(app, m) {
   const fx = () => (SETS[settings.set] ?? SETS.sieuanhhung).fx; const rows = [0, 1].map((c) => {
     const num = h('b.num'); const fillEl = h('i'); const bolts = h('.bolts'); const bar = h('.bar', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': RULES.goal, 'aria-label': `Điểm của ${SIDE[c]}` }, fillEl, Array.from({ length: RULES.goal / RULES.step - 1 }, (_, i) => h('s', { style: { left: `${((i + 1) * 100 * RULES.step) / RULES.goal}%` } })));
     return { el: h('.side', { style: { '--c': fx()[c] } }, h('span', {}, SIDE[c]), bar, num, bolts), num, fill: fillEl, bolts, bar };
@@ -47,4 +51,4 @@ export function modePanel(app, m) {
   now(); return { el, draw: now, dispose: off };
 }
 // Tỉ số cuối ván cho hộp kết quả.
-export const finalScore = (m) => { const [a, b] = m.game.pos.score; return h('p.final.num', { 'aria-label': `Trắng ${a} điểm, Đen ${b} điểm` }, h('span', {}, SIDE[0]), h('b', {}, a), h('b', {}, b), h('span', {}, SIDE[1])); };
+export const finalScore = (m) => { if (m.rules.id === 'tayduky') return journeyScore(m); const [a, b] = m.game.pos.score; return h('p.final.num', { 'aria-label': `Trắng ${a} điểm, Đen ${b} điểm` }, h('span', {}, SIDE[0]), h('b', {}, a), h('b', {}, b), h('span', {}, SIDE[1])); };

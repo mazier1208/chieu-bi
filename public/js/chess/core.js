@@ -110,8 +110,8 @@ const MAX_PLY = 2048;
 export class Position {
   constructor(fen = START_FEN) {
     this.board = new Uint8Array(128);
-    // Danh sách quân theo màu: list[color * 16 + i] = ô, index[ô] = i.
-    this.list = new Uint8Array(32);
+    // Danh sách quân theo màu: list[color * 32 + i] = ô, index[ô] = i. Chừa dư chỗ cho chế độ có quân xuất hiện thêm.
+    this.list = new Uint8Array(64);
     this.index = new Uint8Array(128);
     this.count = new Uint8Array(2);
     this.king = new Uint8Array(2);
@@ -153,7 +153,7 @@ export class Position {
     const c = piece >> 3;
     this.board[s] = piece;
     const i = this.count[c]++;
-    this.list[(c << 4) | i] = s;
+    this.list[(c << 5) | i] = s;
     this.index[s] = i;
     if ((piece & 7) === KING) this.king[c] = s;
     this.lo ^= Z_LO[(piece << 7) | s];
@@ -166,8 +166,8 @@ export class Position {
     this.board[s] = 0;
     const i = this.index[s];
     const last = --this.count[c];
-    const moved = this.list[(c << 4) | last];
-    this.list[(c << 4) | i] = moved;
+    const moved = this.list[(c << 5) | last];
+    this.list[(c << 5) | i] = moved;
     this.index[moved] = i;
     this.lo ^= Z_LO[(piece << 7) | s];
     this.hi ^= Z_HI[(piece << 7) | s];
@@ -180,7 +180,7 @@ export class Position {
     const i = this.index[from];
     this.board[from] = 0;
     this.board[to] = piece;
-    this.list[(c << 4) | i] = to;
+    this.list[(c << 5) | i] = to;
     this.index[to] = i;
     if ((piece & 7) === KING) this.king[c] = to;
     const a = (piece << 7) | from;
@@ -203,7 +203,7 @@ export class Position {
         const piece = CHAR_TO_PIECE[ch];
         if (!piece || f > 7) throw new Error('FEN có ký tự quân cờ không hợp lệ');
         if ((piece & 7) === PAWN && (r === 0 || r === 7)) throw new Error('Tốt không thể ở hàng cuối');
-        if (this.count[piece >> 3] >= 16) throw new Error('Quá nhiều quân');
+        if (this.count[piece >> 3] >= this.limit) throw new Error('Quá nhiều quân');
         if ((piece & 7) === KING && this.king[piece >> 3] !== 255) throw new Error('Mỗi bên chỉ có một Vua');
         this.put(sq(f, 7 - r), piece);
         f++;
@@ -276,7 +276,7 @@ export class Position {
   // Ô `s` có bị bên `by` tấn công không.
   attacked(s, by) {
     const { board, list, count } = this;
-    const base = by << 4;
+    const base = by << 5;
     for (let i = count[by] - 1; i >= 0; i--) {
       const from = list[base | i];
       const d = s - from + 119;
@@ -302,7 +302,7 @@ export class Position {
     const out = [];
     const { board, list, count } = this;
     for (let i = 0; i < count[by]; i++) {
-      const from = list[(by << 4) | i];
+      const from = list[(by << 5) | i];
       const type = board[from] & 7;
       const diff = s - from;
       if (type === PAWN) {
@@ -328,7 +328,7 @@ export class Position {
   generate(out, n = 0, capturesOnly = false) {
     const { board, list, count, side } = this;
     const them = side ^ 1;
-    const base = side << 4;
+    const base = side << 5;
     const fwd = side === WHITE ? 16 : -16;
     const startRank = side === WHITE ? 1 : 6;
     const promoRank = side === WHITE ? 7 : 0;
@@ -426,6 +426,11 @@ export class Position {
     }
     return n;
   }
+
+  // Số quân tối đa mỗi bên khi đọc FEN.
+  get limit() { return 16; }
+  // Tên nước đi để lưu và gửi đi. Chế độ đặc biệt có thể nối thêm phần của mình.
+  uci(m) { return moveToUci(m); }
 
   // Thực hiện nước đi. Trả về false (và tự hoàn tác) nếu để Vua mình bị chiếu.
   make(m) {
