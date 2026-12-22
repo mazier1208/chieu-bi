@@ -20,5 +20,5 @@ export const history = () => load('games', []);
 export function addGame(g) { const list = history(); const id = `m${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`; list.unshift({ id, at: Date.now(), ...g }); save('games', list.slice(0, 80)); return id; }
 export const removeGame = (id) => save('games', history().filter((g) => g.id !== id));
 
-// Thống kê thắng, hòa, thua theo từng cấp máy.
-export function stats() { const s = { win: 0, draw: 0, loss: 0, total: 0, best: 0 }; for (const g of history()) { if (g.me !== 0 && g.me !== 1) continue; s.total++; if (g.result === '1/2-1/2') s.draw++; else if ((g.result === '1-0') === (g.me === 0)) { s.win++; if (g.mode === 'ai' && g.level > s.best) s.best = g.level; } else s.loss++; } return s; }
+// Thống kê thắng, hòa, thua theo từng cấp máy, chỉ tính cờ thường.
+export function stats() { const s = { win: 0, draw: 0, loss: 0, total: 0, best: 0 }; for (const g of history()) { if (g.variant || (g.me !== 0 && g.me !== 1)) continue; s.total++; if (g.result === '1/2-1/2') s.draw++; else if ((g.result === '1-0') === (g.me === 0)) { s.win++; if (g.mode === 'ai' && g.level > s.best) s.best = g.level; } else s.loss++; } return s; }

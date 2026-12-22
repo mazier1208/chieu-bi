@@ -40,7 +40,7 @@ const SURFACES = {
 };
 
 const FRAG_PARS = (kind) => /* glsl */`
-varying vec3 vWp; uniform float uTime, uReflectOn, uDim; uniform sampler2D tMark, tMark2, tReflect; uniform vec2 uReflectRes; uniform vec3 uCLast, uCLegal, uCSel, uCCheck, uCHint; uniform float uPixel;
+varying vec3 vWp; uniform float uTime, uReflectOn, uDim; uniform sampler2D tMark, tMark2, tReflect; uniform vec2 uReflectRes; uniform vec3 uCLast, uCLegal, uCSel, uCCheck, uCHint, uCPower; uniform float uPixel;
 ${NOISE}
 struct Surf { vec3 c; float r; float m; float coat; vec3 e; float h; float flat_; };
 Surf gS;
@@ -55,6 +55,9 @@ void marks(vec2 p, inout Surf s){
   float rg = smoothstep(.035, .0, abs(d - .43 + .012 * pulse) - .022); s.c = mix(s.c, uCLegal, isCap * rg); s.e += uCLegal * isCap * (rg * 1.2 + smoothstep(.5, .3, d) * .16 * (1. - s.flat_));
   s.c = mix(s.c, uCCheck, m.a * .75 * exp(-d * d * 3.5)); s.e += uCCheck * m.a * exp(-d * d * (5. - 2. * pulse)) * (1.1 + .8 * pulse) * (1. - s.flat_ * .5);
   s.c = mix(s.c, uCHint, m2.r * (.35 + .4 * border) * inn); s.e += uCHint * m2.r * (.2 + border) * inn * (.7 + .5 * pulse);
+  float pDot = smoothstep(0., .5, m2.b) * (1. - smoothstep(.55, .9, m2.b)); float pCap = smoothstep(.55, 1., m2.b); float edge = smoothstep(.37, .41, e) * (1. - smoothstep(.45, .47, e));
+  s.c = mix(s.c, uCPower, max(pDot * dotm, pCap * rg)); s.e += uCPower * (pDot * (dotm * 1.1 + halo * .6 * (1. - s.flat_)) + pCap * (rg * 1.4 + smoothstep(.5, .3, d) * .2 * (1. - s.flat_))) * (.8 + .2 * pulse);
+  s.c = mix(s.c, uCPower, m2.a * max(edge * .8, .22) * inn); s.e += uCPower * m2.a * (edge * (.6 + .5 * pulse) + .08) * inn * (1. - s.flat_ * .5);
   s.c = mix(s.c, uCSel, m2.g * .22 * inn); s.e += uCSel * m2.g * (.12 + border * .5) * inn * (1. - s.flat_ * .7);
 }`;
 
@@ -68,7 +71,7 @@ export function createBoard({ surface, frame, labels, marks = {}, gloss = 0.5 })
   const col = (v, k = 1) => ({ value: new THREE.Color(v).multiplyScalar(k) });
   const uniforms = {
     ...globalUniforms, tMark: { value: t1 }, tMark2: { value: t2 }, tReflect: { value: null }, uReflectOn: { value: 0 }, uReflectRes: { value: new THREE.Vector2(1, 1) }, uDim: { value: 0 },
-    uCLast: col(marks.last ?? '#ffd24a'), uCLegal: col(marks.legal ?? '#4fe0a0'), uCSel: col(marks.select ?? '#ffffff'), uCCheck: col(marks.check ?? '#ff2a1a'), uCHint: col(marks.hint ?? '#4aa8ff'),
+    uCLast: col(marks.last ?? '#ffd24a'), uCLegal: col(marks.legal ?? '#4fe0a0'), uCSel: col(marks.select ?? '#ffffff'), uCCheck: col(marks.check ?? '#ff2a1a'), uCHint: col(marks.hint ?? '#4aa8ff'), uCPower: col(marks.power ?? '#a63dff'),
   };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
@@ -117,12 +120,12 @@ export function createBoard({ surface, frame, labels, marks = {}, gloss = 0.5 })
   const M = new THREE.Matrix4();
   return {
     group, plane, uniforms, blob, gloss,
-    // marks: { ô(0..63 = cột + hàng*8): { last, legal(0.5|1), select, check, hint, mark } }
+    // marks: { ô(0..63 = cột + hàng*8): { last, legal(0.5|1), select, check, hint, mark, power(0.5|1), can } }
     setMarks(list) {
       goal.fill(0);
       for (const [sq, m] of Object.entries(list)) {
         const o = sq * 8;
-        goal[o] = m.last ? 1 : 0; goal[o + 1] = m.legal ?? 0; goal[o + 2] = m.select ? 1 : 0; goal[o + 3] = m.check ? 1 : 0; goal[o + 4] = m.hint ? 1 : 0; goal[o + 5] = m.mark ? 1 : 0;
+        goal[o] = m.last ? 1 : 0; goal[o + 1] = m.legal ?? 0; goal[o + 2] = m.select ? 1 : 0; goal[o + 3] = m.check ? 1 : 0; goal[o + 4] = m.hint ? 1 : 0; goal[o + 5] = m.mark ? 1 : 0; goal[o + 6] = m.power ?? 0; goal[o + 7] = m.can ? 1 : 0;
       }
       this.dirty = true;
     },

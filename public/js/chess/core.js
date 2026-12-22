@@ -47,7 +47,9 @@ export const moveCaptured = (m) => (m >> 14) & 15;
 export const movePromo = (m) => (m >> 18) & 7;
 export const moveFlags = (m) => (m >> 21) & 7;
 export const movePiece = (m) => (m >> 24) & 15;
-const enc = (from, to, piece, captured, promo, flags) =>
+// Bit 28: nước đi bằng năng lực của một chế độ đặc biệt. Cờ thường không bao giờ bật bit này.
+export const POWER = 1 << 28;
+export const enc = (from, to, piece, captured, promo, flags) =>
   from | (to << 7) | (captured << 14) | (promo << 18) | (flags << 21) | (piece << 24);
 
 export const CASTLE_WK = 1;
@@ -584,4 +586,4 @@ export class Position {
 }
 
 export const moveToUci = (m) =>
-  squareName(moveFrom(m)) + squareName(moveTo(m)) + (movePromo(m) ? TYPE_LETTERS[movePromo(m)].toLowerCase() : '');
+  (m & POWER ? 'pw:' : '') + squareName(moveFrom(m)) + squareName(moveTo(m)) + (movePromo(m) ? TYPE_LETTERS[movePromo(m)].toLowerCase() : '');

@@ -74,7 +74,7 @@ export class App {
   // ---- Thẻ tên chiêu khi kết liễu ----
   cinema(on, f) {
     if (this.world.demo) return; document.documentElement.classList.toggle('cinema', on); const [b, s] = this.titleEl.children; clearTimeout(this.ct);
-    if (on && f?.name) { b.textContent = f.name; s.textContent = this.cineNote ?? ''; this.titleEl.classList.add('on'); this.ct = setTimeout(() => this.titleEl.classList.remove('on'), 1900); } if (!on) this.titleEl.classList.remove('on');
+    if (on && f?.name) { b.textContent = f.name; s.textContent = f.note ?? this.cineNote ?? ''; this.titleEl.classList.add('on'); this.ct = setTimeout(() => this.titleEl.classList.remove('on'), 1900); } if (!on) this.titleEl.classList.remove('on');
     this.skipEl.classList.toggle('on', on); if (this.screen?.cinema) this.screen.cinema(on); else if (this.screen?.free) { if (on) this.world.insets({}); else this.fit(); }
   }
   // ---- Mạng ----

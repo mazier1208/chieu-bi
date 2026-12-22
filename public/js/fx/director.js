@@ -310,7 +310,7 @@ export class Director {
   }
 
   // Nước đi thường.
-  async move({ piece: p, to, color, quick = false, castle = false }) {
+  async move({ piece: p, to, color, quick = false, castle = false, leap = false }) {
     const { stage } = this;
     const { tl } = stage;
     const [x, z] = squarePos(to);
@@ -321,13 +321,13 @@ export class Director {
     if (dist < 0.05 && f[1] < 0.05) { p.place(to); this.sfx('place'); return; }
     p.busy = true;
     const dropped = dist < 0.75 && f[1] > 0.12;
-    const hop = p.name === 'knight' || castle;
+    const hop = p.name === 'knight' || castle || leap;
     const dur = quick ? 0.12 : dropped ? 0.13 : min(0.52, 0.24 + dist * 0.05) * (hop ? 1.15 : 1);
     if (!quick && !dropped) this.sfx(hop ? 'jump' : 'slide', { vol: 0.5 });
     const yaw = p.yaw; const toward = atan2(x - f[0], z - f[2]);
     const lean = [sin(toward - yaw), cos(toward - yaw)];
     await tl.run(dur, (k, raw) => {
-      g.position.set(f[0] + (x - f[0]) * k, f[1] * (1 - k) + (dropped ? 0 : (hop ? (castle ? 1.7 : 1.15) : 0.13) * 4 * raw * (1 - raw)), f[2] + (z - f[2]) * k);
+      g.position.set(f[0] + (x - f[0]) * k, f[1] * (1 - k) + (dropped ? 0 : (hop ? (castle || leap ? 1.7 : 1.15) : 0.13) * 4 * raw * (1 - raw)), f[2] + (z - f[2]) * k);
       const s = dropped ? 0 : sin(raw * PI) * cos(raw * PI * 0.5) * (hop ? 0.42 : 0.2);
       p.rig.rotation.set(lean[1] * s, 0, -lean[0] * s);
     }, dropped ? ease.in2 : ease.io2);

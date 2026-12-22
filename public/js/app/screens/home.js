@@ -3,13 +3,14 @@ import { h, piece, btn, icon, choice, toggle } from '../dom.js';
 import { settings, change, load, profile } from '../store.js';
 import { TIMES, SIDE } from '../data.js';
 import { LEVELS } from '../../ai/engine.js';
+import { modeOf } from '../../modes/index.js';
 
 export const LEVEL_PIECE = [1, 1, 2, 3, 4, 5, 6];
 export function home(app) {
   const s = settings.set; const cur = load('current', null);
   const item = (type, color, title, note, path) => h('button', { type: 'button', onclick: () => app.go(path) }, piece(s, type, color), h('div', {}, h('b', {}, title), h('span', {}, note)));
   const body = () => [h('.brand', {}, h('h1.mark', {}, 'Chiếu Bí'), h('p', {}, 'Cờ vua luật quốc tế, mỗi lần ăn quân là một màn kết liễu.')),
-    h('nav.menu', { 'aria-label': 'Chọn cách chơi' }, app.net?.playing && item(6, 1, 'Quay lại ván online', `Phòng ${app.net.playing}, đồng hồ vẫn chạy`, `phong/${app.net.playing}`), cur && item(6, 0, 'Chơi tiếp ván dở', cur.mode === 'ai' ? `Với ${cur.players[cur.me ^ 1].name}, nước ${Math.floor(cur.moves.length / 2) + 1}` : `Hai người một máy, nước ${Math.floor(cur.moves.length / 2) + 1}`, 'van'), item(4, 1, 'Chơi với máy', 'Bảy cấp, từ Tập sự tới Kỳ vương', 'may'), item(2, 0, 'Chơi online', 'Tìm đối thủ hoặc gửi mã phòng cho bạn', 'online'), item(3, 0, 'Hai người một máy', 'Cùng ngồi một bàn, thay phiên đi', 'doi'), item(5, 1, 'Cờ thế', 'Tìm nước chiếu hết trong thế cờ cho sẵn', 'co-the'), item(5, 0, 'Phòng kết liễu', 'Xem đủ 36 chiêu của sáu bộ quân', 'ket-lieu')),
+    h('nav.menu', { 'aria-label': 'Chọn cách chơi' }, app.net?.playing && item(6, 1, 'Quay lại ván online', `Phòng ${app.net.playing}, đồng hồ vẫn chạy`, `phong/${app.net.playing}`), cur && item(6, 0, modeOf(cur.variant) ? `Chơi tiếp ${modeOf(cur.variant).name}` : 'Chơi tiếp ván dở', cur.mode === 'ai' ? `Với ${cur.players[cur.me ^ 1].name}, nước ${Math.floor(cur.moves.length / 2) + 1}` : `Hai người một máy, nước ${Math.floor(cur.moves.length / 2) + 1}`, 'van'), item(4, 1, 'Chơi với máy', 'Bảy cấp, từ Tập sự tới Kỳ vương', 'may'), item(2, 0, 'Chơi online', 'Tìm đối thủ hoặc gửi mã phòng cho bạn', 'online'), item(3, 0, 'Hai người một máy', 'Cùng ngồi một bàn, thay phiên đi', 'doi'), item(1, 0, 'Giữ Thành Phố', 'Chế độ thử nghiệm: giữ trạm sáng, đủ 30 điểm là thắng', 'giu-thanh-pho'), item(5, 1, 'Cờ thế', 'Tìm nước chiếu hết trong thế cờ cho sẵn', 'co-the'), item(5, 0, 'Phòng kết liễu', 'Xem đủ 36 chiêu của sáu bộ quân', 'ket-lieu')),
     h('.foot', {}, h('button', { type: 'button', onclick: () => app.go('xem-lai') }, icon('eye', 18), 'Ván kinh điển'), h('button', { type: 'button', onclick: () => app.go('xep-hang') }, icon('cup', 18), 'Xếp hạng'), h('button', { type: 'button', onclick: () => app.go('luat') }, icon('book', 18), 'Luật chơi'))];
   let had = app.net?.playing ?? null; return { home: true, cls: 'home', body: body(), onNet: (t) => { const now = app.net?.playing ?? null; if (t === 'hi' && now !== had) { had = now; app.open(app.path); } } };
 }

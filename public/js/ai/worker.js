@@ -1,14 +1,17 @@
 // Web Worker chạy bộ máy cờ, để việc tính toán không làm khựng hình ảnh 3D.
 import { Engine, LEVELS, chooseMove } from './engine.js';
 import { START_FEN } from '../chess/core.js';
-import { Game } from '../chess/game.js';
+import { createGame } from '../modes/index.js';
+import { variantEngine } from './variant.js';
 import { bookMove } from '../chess/openings.js';
 
-const engine = new Engine();
+const engines = new Map();
+// Mỗi chế độ một bộ máy riêng, chỉ tạo khi cần.
+function engineFor(variant) { const k = variant ?? ''; if (!engines.has(k)) engines.set(k, k ? variantEngine(k) : new Engine()); return engines.get(k); }
 
 // Dựng lại thế cờ kèm lịch sử để máy nhận biết lặp thế cờ.
-function rebuild(startFen, uciList) {
-  const game = new Game(startFen || START_FEN);
+function rebuild(startFen, uciList, variant) {
+  const game = createGame(variant, startFen || START_FEN);
   for (const u of uciList) if (!game.move(u)) throw new Error(`Nước đi không hợp lệ: ${u}`);
   return game.pos;
 }
@@ -16,11 +19,12 @@ function rebuild(startFen, uciList) {
 self.onmessage = (e) => {
   const { id, type } = e.data;
   try {
+    const { startFen, moves = [], level = 3, time, variant } = e.data;
+    const engine = engineFor(variant);
     if (type === 'new') { engine.newGame(); self.postMessage({ id, ok: true }); return; }
-    const { startFen, moves = [], level = 3, time } = e.data;
-    const pos = rebuild(startFen, moves);
+    const pos = rebuild(startFen, moves, variant);
     if (type === 'move') {
-      const standard = !startFen || startFen === START_FEN;
+      const standard = !variant && (!startFen || startFen === START_FEN);
       const cfg = LEVELS[level - 1];
       const useBook = standard && moves.length < (cfg.time ? 12 : 4);
       const fromBook = useBook ? bookMove(moves) : null;

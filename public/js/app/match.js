@@ -1,5 +1,6 @@
 // Một ván đang chơi: luật, lượt đi, đồng hồ, máy đánh, thao tác trên bàn và hàng đợi hoạt cảnh.
-import { Game } from '../chess/game.js';
+import { createGame, modeOf } from '../modes/index.js';
+import { createMarkers } from '../scene/markers/index.js';
 import { Position, WHITE, BLACK, moveFrom, moveTo, squareName, moveToUci } from '../chess/core.js';
 import { openingName } from '../chess/openings.js';
 import { audio } from '../audio/index.js';
@@ -20,11 +21,11 @@ export const brain = new Brain();
 
 export class Match {
   // players: [{ name, avatar, kind: 'human'|'ai'|'remote', level, rating }]; me: 0 | 1 | null (cả hai cùng máy)
-  constructor(world, { mode, players, me = null, time = 'none', fen, moves = [], flip = false, net = null, view, puzzle }) {
-    Object.assign(this, { world, mode, players, me, time, net, flip, puzzle }); this.game = new Game(fen); for (const m of moves) this.game.move(m);
+  constructor(world, { mode, players, me = null, time = 'none', fen, moves = [], flip = false, net = null, view, puzzle, variant = null }) {
+    Object.assign(this, { world, mode, players, me, time, net, flip, puzzle, variant, rules: modeOf(variant), armed: false }); this.game = createGame(variant, fen); for (const m of moves) this.game.move(m);
     this.listeners = new Set(); this.queue = []; this.sel = -1; this.cursor = -1; this.pre = null; this.ply = null; this.done = false; this.side = view ?? me ?? WHITE; this.top = false;
     const t = parseTime(time); this.clock = t && mode !== 'view' ? new Clock(t, { onflag: (c) => this.flagged(c), ontick: () => this.emit('clock') }) : null;
-    world.stopAttract(); world.set(this.game); world.view(this.side); this.paint(); world.stage.on(this.input()); world.stage.locked = false;
+    world.stopAttract(); world.set(this.game); world.view(this.side); if (this.rules) { this.title = this.rules.name; this.props = createMarkers(variant, world.stage, { active: () => world.dir.active }); this.drawProps(); } this.paint(); world.stage.on(this.input()); world.stage.locked = false;
   }
   on(f) { this.listeners.add(f); return () => this.listeners.delete(f); }
   emit(type, data) { for (const f of [...this.listeners]) f(type, data); }
@@ -37,7 +38,15 @@ export class Match {
   start() { this.emit('state'); audio.play('start'); if (this.clock && this.mode !== 'online') this.clockHold = true; this.think(); }
 
   // ---- Đi quân ----
-  legalFrom(sq) { return this.game.moves(sq); }
+  // Đang bật năng lực thì chỉ xét nước năng lực, còn lại chỉ xét nước thường.
+  legalFrom(sq) { return this.game.moves(sq).filter((m) => m.power === this.armed); }
+  // Số lượt năng lực của bên đang được điều khiển ở máy này.
+  get charges() { return this.rules ? this.game.pos.charges[this.me ?? this.turn] : 0; }
+  get canArm() { return this.myTurn && this.live && this.charges > 0; }
+  arm(on = !this.armed) { if (on && !this.canArm) return false; this.armed = on; this.hinted = null; if (this.sel >= 0 && !this.legalFrom(this.sel).length) this.sel = -1; audio.play(on ? 'charge' : 'tap', { vol: 0.6 }); this.paint(); this.emit('state'); return true; }
+  // Hết nước thường nhưng năng lực còn cứu được: bật sẵn để người chơi không tưởng là đã thua.
+  rescue() { if (this.armed || !this.canArm || this.game.moves().some((m) => !m.power)) return; if (this.arm(true)) this.emit('rescue'); }
+  drawProps() { const g = this.viewGame ?? this.game; this.props?.sync(g.state(), (sq) => g.pieceAt(sq)); }
   // Người chơi trên máy này chọn đi from → to.
   async attempt(from, to) {
     if (this.canPre) { this.pre = { from, to }; this.sel = -1; this.paint(); audio.play('tap'); return true; }
@@ -52,45 +61,47 @@ export class Match {
   commit(uci, { quick = false, silent = false } = {}) {
     const info = this.game.move(uci); if (!info) return null;
     if (!this.live) this.toLive();
-    this.sel = -1; if (this.clock && this.mode !== 'online') { if (this.game.history.length === 1) this.clock.start(info.color ^ 1); else this.clock.press(info.color); this.clock.hold(true); }
+    this.sel = -1; this.armed = false; if (this.clock && this.mode !== 'online') { if (this.game.history.length === 1) this.clock.start(info.color ^ 1); else this.clock.press(info.color); this.clock.hold(true); }
     if (this.game.ended) this.clock?.stop();
     this.push(() => this.show(info, quick)); if (!silent) this.speak(info); this.emit('move', info); this.emit('state'); if (!this.over) this.think(); return info;
   }
   push(job) { this.queue.push(job); if (!this.running) this.pump(); }
-  async pump() { this.running = true; while (this.queue.length && !this.dead) { const j = this.queue.shift(); try { await j(); } catch (e) { console.error(e); } } this.running = false; if (this.dead) return; this.clock?.hold(false); this.emit('idle'); for (const f of this.idlers?.splice(0) ?? []) f(); this.tryPre(); }
+  async pump() { this.running = true; while (this.queue.length && !this.dead) { const j = this.queue.shift(); try { await j(); } catch (e) { console.error(e); } } this.running = false; if (this.dead) return; this.clock?.hold(false); this.emit('idle'); for (const f of this.idlers?.splice(0) ?? []) f(); this.tryPre(); this.rescue(); }
   idle() { return this.running ? new Promise((ok) => { (this.idlers ??= []).push(ok); }) : Promise.resolve(); }
   async show(info, quick) {
     const { world, game } = this; const behind = this.queue.length > 0; const hurry = quick || behind || document.hidden; this.world.marks({ [info.from]: { last: 1 }, [info.to]: { last: 1 } });
-    await world.play(info, { quick: hurry }); if (this.dead) return; if (!behind) { world.sync(game); this.paint(); }
+    await world.play(info, { quick: hurry }); if (this.dead) return; if (!behind) { world.sync(game); this.paint(); this.drawProps(); }
+    if (this.rules) { for (const e of info.events) this.props?.play(e); this.emit('shown', info); }
     if (info.mate) { this.paint(); if (!hurry && settings.finisher !== 'off') await world.mate(game); else audio.play('mate'); } else if (info.check && !behind) audio.play('check');
+    if (game.ended?.reason === 'points' && !behind && !hurry && settings.finisher !== 'off') { audio.play('orbital'); world.onCinema?.(true, { name: 'Thành phố an toàn!', note: `${SIDE[info.color]} đủ ${this.rules.goal} điểm` }); await wait(reducedMotion() ? 900 : 2000); world.onCinema?.(false, null); }
     if (this.dead) return; if (game.ended && !behind) await this.finish(); else if (!behind && this.flip && !this.over && this.mode === 'local') { await wait(260); if (!this.dead) { this.side = this.turn; world.view(this.side, { top: this.top }); } }
   }
-  speak(i) { const q = i.castle ? (i.castle === 'K' ? 'nhập thành cánh vua' : 'nhập thành cánh hậu') : `${PIECE[i.type]} ${i.fromName} ${i.captured ? `ăn ${PIECE[i.captured]} ở` : 'đến'} ${i.toName}${i.promotion ? `, phong ${PIECE[i.promotion]}` : ''}`; say(`${SIDE[i.color]}: ${q}${i.mate ? ', chiếu hết' : i.check ? ', chiếu' : ''}`); }
+  speak(i) { const q = i.castle ? (i.castle === 'K' ? 'nhập thành cánh vua' : 'nhập thành cánh hậu') : `${PIECE[i.type]} ${i.fromName} ${i.captured ? `ăn ${PIECE[i.captured]} ở` : 'đến'} ${i.toName}${i.promotion ? `, phong ${PIECE[i.promotion]}` : ''}`; say(`${SIDE[i.color]}: ${i.power ? 'năng lực, ' : ''}${q}${i.mate ? ', chiếu hết' : i.check ? ', chiếu' : ''}`); }
 
   // ---- Máy ----
   async think() {
     const p = this.players[this.turn]; if (this.over || p?.kind !== 'ai') return; const n = this.game.history.length; this.thinking = true; this.emit('state'); const t0 = performance.now();
     try {
-      const r = await brain.ask({ type: 'move', startFen: this.game.startFen, moves: this.game.uciList(), level: p.level });
+      const r = await brain.ask({ type: 'move', startFen: this.game.startFen, moves: this.game.uciList(), level: p.level, variant: this.variant });
       if (this.dead || this.game.history.length !== n || this.over) return; await this.idle(); const pause = 420 + Math.random() * 380 - (performance.now() - t0); if (pause > 0) await wait(pause);
       if (this.dead || this.game.history.length !== n || this.over) return; this.thinking = false; if (r.uci) this.commit(r.uci);
     } catch (e) { if (this.dead) return; this.thinking = false; this.emit('error', e); }
   }
-  async hint() { if (!this.myTurn || !this.live || this.hinting) return null; this.hinting = true; this.emit('state'); const n = this.game.history.length; try { const r = await brain.ask({ type: 'analyse', startFen: this.game.startFen, moves: this.game.uciList(), time: 900 }); if (this.game.history.length !== n || !r.uci) return null; const m = this.game.moves().find((x) => x.uci === r.uci); this.hinted = m; this.sel = -1; this.paint(); return m; } finally { this.hinting = false; this.emit('state'); } }
+  async hint() { if (!this.myTurn || !this.live || this.hinting) return null; this.hinting = true; this.emit('state'); const n = this.game.history.length; try { const r = await brain.ask({ type: 'analyse', startFen: this.game.startFen, moves: this.game.uciList(), time: 900, variant: this.variant }); if (this.game.history.length !== n || !r.uci) return null; const m = this.game.moves().find((x) => x.uci === r.uci); if (m && this.rules) this.armed = m.power; this.hinted = m; this.sel = -1; this.paint(); return m; } finally { this.hinting = false; this.emit('state'); } }
 
   // ---- Hoãn, xin hòa, đầu hàng ----
   get canUndo() { return (this.mode === 'ai' || this.mode === 'local' || this.mode === 'puzzle') && this.game.history.length > (this.mode === 'ai' && this.me === BLACK ? 1 : 0) && !this.world.dir.active; }
   async undo() {
     if (!this.canUndo) return; brain.stop(); this.thinking = false; this.queue.length = 0; this.world.dir.clear(); if (!this.live) this.toLive(true); const n = this.mode === 'ai' ? (this.game.turn === this.me ? 2 : 1) : 1; const was = this.done; this.done = false; this.result = null;
     this.world.set(this.game); for (let i = 0; i < n && this.game.history.length; i++) { const m = this.game.undo(); const { stage, dir } = this.world; const p = stage.pieceAt(m.to); if (!p) continue; if (m.promotion) { stage.removePiece(p); stage.addPiece(1, m.color, m.to); } const q = stage.pieceAt(m.to); const jobs = [dir.move({ piece: q, to: m.from, quick: true })]; if (m.castle) { const row = m.to & 0x70; const r = stage.pieceAt(row | (m.castle === 'K' ? 5 : 3)); if (r) jobs.push(dir.move({ piece: r, to: row | (m.castle === 'K' ? 7 : 0), quick: true })); } await Promise.all(jobs); if (this.dead) return; if (m.captured) stage.addPiece(m.captured, m.color ^ 1, m.captureSquare); }
-    this.world.sync(this.game); this.sel = -1; this.hinted = null; if (this.clock) { this.clock.dead = false; if (this.game.history.length) this.clock.start(this.turn); else this.clock.stop(); } this.paint(); this.emit('state'); if (was) this.emit('reopen'); this.think();
+    this.world.sync(this.game); this.sel = -1; this.hinted = null; this.armed = false; this.drawProps(); if (this.clock) { this.clock.dead = false; if (this.game.history.length) this.clock.start(this.turn); else this.clock.stop(); } this.paint(); this.emit('state'); if (was) this.emit('reopen'); this.think();
   }
   resign() { const c = this.me ?? this.turn; if (this.net) { this.net.resign(); return; } brain.stop(); this.game.resign(c); this.endNow(); }
   claimDraw() { if (this.net) { this.net.claimDraw(); return true; } if (!this.game.claimDraw()) return false; this.endNow(); return true; }
   // Xin hòa với máy: máy nhận nếu thế cờ không có lợi cho nó.
   async offerDraw() {
     if (this.net) { this.net.offerDraw(); return 'sent'; } if (this.game.drawClaim()) { this.claimDraw(); return 'yes'; } if (this.mode === 'local') { this.game.agreeDraw(); this.endNow(); return 'yes'; }
-    if (this.game.history.length < 20) return 'early'; const r = await brain.ask({ type: 'analyse', startFen: this.game.startFen, moves: this.game.uciList(), time: 350 }); if (this.over || this.dead) return 'no'; const ai = this.me ^ 1; const s = ai === WHITE ? r.score : -r.score; if (s < 25) { this.game.agreeDraw(); this.endNow(); return 'yes'; } return 'no';
+    if (this.game.history.length < 20) return 'early'; const r = await brain.ask({ type: 'analyse', startFen: this.game.startFen, moves: this.game.uciList(), time: 350, variant: this.variant }); if (this.over || this.dead) return 'no'; const ai = this.me ^ 1; const s = ai === WHITE ? r.score : -r.score; if (s < 25) { this.game.agreeDraw(); this.endNow(); return 'yes'; } return 'no';
   }
   flagged(c) { if (this.over || this.mode === 'online') return; brain.stop(); this.game.flag(c); this.endNow(); }
   endNow() { this.clock?.stop(); this.pre = null; this.sel = -1; this.emit('state'); this.push(() => this.finish()); }
@@ -98,17 +109,17 @@ export class Match {
 
   // ---- Xem lại các nước đã đi ----
   goto(ply) {
-    const n = this.game.history.length; if (ply >= n) { this.toLive(); return; } this.ply = Math.max(0, ply); this.sel = -1; const g = this.viewGame = new Game(this.game.startFen); for (let i = 0; i < this.ply; i++) g.move(this.game.history[i].uci);
-    if (!this.running) { this.world.dir.clear(); this.world.stage.setPosition(layout(g)); } audio.play('slide', { vol: 0.5 }); this.paint(); this.emit('state');
+    const n = this.game.history.length; if (ply >= n) { this.toLive(); return; } this.ply = Math.max(0, ply); this.sel = -1; this.armed = false; const g = this.viewGame = createGame(this.variant, this.game.startFen); for (let i = 0; i < this.ply; i++) g.move(this.game.history[i].uci);
+    if (!this.running) { this.world.dir.clear(); this.world.stage.setPosition(layout(g)); } audio.play('slide', { vol: 0.5 }); this.paint(); this.drawProps(); this.emit('state');
   }
-  toLive(quiet) { if (this.live) return; this.ply = null; this.viewGame = null; if (this.running) return; const g = this.game; this.world.stage.setPosition(layout(g)); this.paint(); if (!quiet) this.emit('state'); }
+  toLive(quiet) { if (this.live) return; this.ply = null; this.viewGame = null; if (this.running) return; const g = this.game; this.world.stage.setPosition(layout(g)); this.paint(); this.drawProps(); if (!quiet) this.emit('state'); }
   step(d) { const n = this.game.history.length; const at = this.ply ?? n; const to = Math.max(0, Math.min(n, at + d)); if (to === at) return; if (to === n) { this.toLive(); audio.play('slide', { vol: 0.5 }); } else this.goto(to); }
 
   // ---- Đánh dấu trên bàn ----
   paint() {
     const g = this.viewGame ?? this.game; const m = {}; const put = (sq, k, v = 1) => { (m[sq] ??= {})[k] = v; }; const last = g.history.at(-1); if (last) { put(last.from, 'last'); put(last.to, 'last'); }
     if (g.inCheck()) { const k = g.pieces().find((p) => p.type === 6 && p.color === g.turn); if (k) put(k.square, 'check'); }
-    if (this.live) { if (this.sel >= 0) { put(this.sel, 'select'); if (settings.hints && !this.canPre) for (const x of this.legalFrom(this.sel)) put(x.to, 'legal', x.captured ? 1 : 0.5); } if (this.pre) { put(this.pre.from, 'hint'); put(this.pre.to, 'hint'); } if (this.hinted && !this.over) { put(this.hinted.from, 'hint'); put(this.hinted.to, 'hint'); } }
+    if (this.live) { if (this.sel >= 0) { put(this.sel, 'select'); if (settings.hints && !this.canPre) for (const x of this.legalFrom(this.sel)) put(x.to, this.armed ? 'power' : 'legal', x.captured ? 1 : 0.5); } else if (this.armed) for (const x of this.legalFrom()) put(x.from, 'can'); if (this.pre) { put(this.pre.from, 'hint'); put(this.pre.to, 'hint'); } if (this.hinted && !this.over) { put(this.hinted.from, 'hint'); put(this.hinted.to, 'hint'); } }
     if (this.cursor >= 0) put(this.cursor, 'mark'); this.world.marks(m); if (!this.live || this.over) this.hinted = null;
   }
   own(sq) { const p = sq >= 0 ? this.game.pieceAt(sq) : null; if (!p || !this.live) return false; if (this.myTurn) return p.color === this.turn; return this.canPre && p.color === this.me; }
@@ -140,11 +151,11 @@ export class Match {
     const d = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
     if (d) { const s = this.side ? -1 : 1; if (this.cursor < 0) this.cursor = this.sel >= 0 ? this.sel : this.side ? 0x74 : 0x04; else { const f = Math.max(0, Math.min(7, (this.cursor & 7) + d[0] * s)); const r = Math.max(0, Math.min(7, (this.cursor >> 4) + d[1] * s)); this.cursor = r * 16 + f; } const p = this.game.pieceAt(this.cursor); say(`${squareName(this.cursor)}${p ? `, ${PIECE[p.type]} ${SIDE[p.color].toLowerCase()}` : ''}`); this.paint(); return true; }
     if ((e.key === 'Enter' || e.key === ' ') && this.cursor >= 0) { const c = this.cursor; if (this.sel >= 0 && (this.canPre || this.legalFrom(this.sel).some((m) => m.to === c))) this.attempt(this.sel, c); else this.select(this.own(c) && this.sel !== c ? c : -1); return true; }
-    if (e.key === 'Escape') { if (this.sel < 0 && this.cursor < 0 && !this.pre) return false; this.cursor = -1; this.select(-1); return true; }
+    if (e.key === 'Escape') { if (this.armed && this.sel < 0) { this.arm(false); return true; } if (this.sel < 0 && this.cursor < 0 && !this.pre) return false; this.cursor = -1; this.select(-1); return true; }
     return false;
   }
   setView({ top = this.top, side = this.side } = {}) { this.top = top; this.side = side; this.world.view(side, { top }); }
-  get opening() { return this.game.startFen.startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w') ? openingName(this.game.uciList()) : null; }
-  dispose() { this.dead = true; this.clock?.dispose(); brain.stop(); this.queue.length = 0; this.world.dir.clear(); this.world.stage.on({ grab: null, hover: null, click: null, dragStart: null, dragMove: null, drop: null, cancel: null, tick: null }); this.world.stage.canvas.style.cursor = ''; this.world.marks({}); this.listeners.clear(); }
+  get opening() { return !this.rules && this.game.startFen.startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w') ? openingName(this.game.uciList()) : null; }
+  dispose() { this.dead = true; this.props?.dispose(); this.clock?.dispose(); brain.stop(); this.queue.length = 0; this.world.dir.clear(); this.world.stage.on({ grab: null, hover: null, click: null, dragStart: null, dragMove: null, drop: null, cancel: null, tick: null }); this.world.stage.canvas.style.cursor = ''; this.world.marks({}); this.listeners.clear(); }
 }
 export { Position, moveFrom, moveTo, moveToUci };

@@ -1,7 +1,7 @@
 // Ván cờ hoàn chỉnh theo Luật cờ vua FIDE: lịch sử, ký hiệu SAN, kết thúc ván, xin hòa, PGN.
 import {
   Position, START_FEN, WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
-  FLAG_CASTLE, FLAG_EP, TYPE_LETTERS,
+  FLAG_CASTLE, FLAG_EP, POWER, TYPE_LETTERS,
   fileOf, rankOf, squareName, parseSquare, pieceType, pieceColor,
   moveFrom, moveTo, moveCaptured, movePromo, moveFlags, movePiece, moveToUci,
 } from './core.js';
@@ -20,18 +20,23 @@ export const REASONS = {
   agreement: 'Hai bên đồng ý hòa',
   timeoutDraw: 'Hết giờ nhưng đối thủ không đủ quân chiếu hết',
   aborted: 'Ván cờ bị hủy',
+  points: 'Đủ 30 điểm',
 };
 
 const isLightSquare = (s) => ((fileOf(s) + rankOf(s)) & 1) === 1;
 
 export class Game {
-  constructor(fen = START_FEN) {
+  constructor(fen = START_FEN, start) {
+    this.start = start;
     this.reset(fen);
   }
 
+  // Chế độ đặc biệt thay bàn cờ ở đây để thêm luật riêng; start là điểm và lượt lúc bắt đầu.
+  board(fen) { return new Position(fen); }
+
   reset(fen = START_FEN) {
     this.startFen = fen;
-    this.pos = new Position(fen);
+    this.pos = this.board(fen, this.start);
     this.history = [];
     this.keys = [this.pos.repetitionKey()];
     this.ended = null;
@@ -80,7 +85,7 @@ export class Game {
     const from = typeof input.from === 'string' ? parseSquare(input.from) : input.from;
     const to = typeof input.to === 'string' ? parseSquare(input.to) : input.to;
     const promo = normalizePromo(input.promotion);
-    const found = legal.filter((m) => moveFrom(m) === from && moveTo(m) === to);
+    const found = legal.filter((m) => moveFrom(m) === from && moveTo(m) === to && Boolean(m & POWER) === Boolean(input.power));
     if (!found.length) return 0;
     if (found.length === 1 && !movePromo(found[0])) return found[0];
     return found.find((m) => movePromo(m) === (promo || QUEEN)) ?? 0;
@@ -266,6 +271,7 @@ function describe(m) {
     promotion: movePromo(m),
     castle: flags & FLAG_CASTLE ? (to > moveFrom(m) ? 'K' : 'Q') : '',
     enPassant: Boolean(flags & FLAG_EP),
+    power: Boolean(m & POWER),
   };
   // Ô thật sự có quân bị ăn (khác ô đến khi bắt tốt qua đường).
   info.captureSquare = info.captured ? (info.enPassant ? (color === WHITE ? to - 16 : to + 16) : to) : -1;
@@ -288,13 +294,15 @@ export function toSan(pos, m, legal = pos.legalMoves()) {
   if (flags & FLAG_CASTLE) return to > from ? 'O-O' : 'O-O-O';
   const type = pieceType(movePiece(m));
   const capture = moveCaptured(m) ? 'x' : '';
+  // Nước bằng năng lực ghi đủ ô đi và ô đến, có dấu * ở đầu.
+  if (m & POWER) return `*${type === PAWN ? '' : TYPE_LETTERS[type]}${squareName(from)}${capture || '-'}${squareName(to)}`;
   if (type === PAWN) {
     const promo = movePromo(m) ? `=${TYPE_LETTERS[movePromo(m)]}` : '';
     return (capture ? 'abcdefgh'[fileOf(from)] + capture : '') + squareName(to) + promo;
   }
   let dis = '';
   if (type !== KING) {
-    const rivals = legal.filter((x) => x !== m && moveTo(x) === to && movePiece(x) === movePiece(m) && moveFrom(x) !== from);
+    const rivals = legal.filter((x) => x !== m && moveTo(x) === to && movePiece(x) === movePiece(m) && moveFrom(x) !== from && !(x & POWER));
     if (rivals.length) {
       const sameFile = rivals.some((x) => fileOf(moveFrom(x)) === fileOf(from));
       const sameRank = rivals.some((x) => rankOf(moveFrom(x)) === rankOf(from));
