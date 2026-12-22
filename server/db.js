@@ -21,7 +21,10 @@ async function sqlite(dir) {
 }
 // Địa chỉ nằm ngoài máy này và mạng nội bộ. Tên không có dấu chấm là tên trong mạng của Docker hoặc Render.
 export const faraway = (host = '') => host.includes('.') && !/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\/)|\.(internal|local|localhost)$/.test(host);
+// Nhận cả khi dán nguyên lệnh của Neon (psql 'postgresql://…'), dòng DATABASE_URL=… hoặc chuỗi còn dấu nháy.
+export const tidyUrl = (s = '') => { let t = s.trim().replace(/^(?:export\s+)?DATABASE_URL\s*=\s*/i, '').replace(/^psql\s+/i, '').trim(); const q = /^(['"])([\s\S]*)\1$/.exec(t); if (q) t = q[2].trim(); return t; };
 async function postgres(url) {
+  if (!/^(postgres(ql)?:\/\/|socket:|\/)/i.test(url)) throw Object.assign(new Error('DATABASE_URL viết sai dạng'), { code: 'ERR_INVALID_URL' });
   let pg; try { pg = (await import('pg')).default; } catch { throw new Error('Đã đặt DATABASE_URL nhưng chưa có gói pg. Chạy: npm install pg'); }
   // sslmode=require trong pg hiện nghĩa là kiểm tra cả chứng chỉ. Ghi rõ ra để giữ mức chặt này ở các bản pg sau và khỏi hiện cảnh báo dài.
   if (!/[?&]uselibpqcompat=true/.test(url)) url = url.replace(/([?&]sslmode=)(?:prefer|require|verify-ca)(?=&|$)/, '$1verify-full');

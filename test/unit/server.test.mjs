@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { createServer } from '../../server/index.js';
 import { change } from '../../server/elo.js';
-import { faraway } from '../../server/db.js';
+import { faraway, openStore, tidyUrl } from '../../server/db.js';
 import { explain } from '../../server/trouble.js';
 
 const wait = (ms) => new Promise((ok) => { setTimeout(ok, ms); }); let n = 0; const uniq = (p) => `${p}${process.pid.toString(36)}${(++n).toString(36)}x`;
@@ -134,4 +134,11 @@ test('Chạy từ dòng lệnh: báo cổng bận, chạy được qua liên k�
   const busy = run(s.port); assert.equal(await busy.end, 1); assert.match(busy.text, /Cổng \d+ đang có chương trình khác dùng/);
   const free = await new Promise((ok) => { const x = createNet().listen(0, '127.0.0.1', () => { const { port } = x.address(); x.close(() => ok(port)); }); }); const p = run(free); for (let i = 0; i < 100 && !p.text.includes('đang chạy'); i++) await wait(50); assert.match(p.text, /đang chạy/); assert.equal((await fetch(`http://127.0.0.1:${free}/healthz`)).status, 200);
   p.kill('SIGTERM'); const code = await p.end; if (process.platform !== 'win32') { assert.equal(code, 0); assert.match(p.text, /Đang tắt/); }
+});
+
+test('DATABASE_URL: nhận các kiểu dán thường gặp, báo rõ khi sai dạng', async () => {
+  const u = 'postgresql://a:b%27c@ep-x.neon.tech/db?sslmode=require&channel_binding=require';
+  for (const s of [u, ` ${u}\n`, `'${u}'`, `"${u}"`, `psql '${u}'`, `psql ${u}`, `DATABASE_URL=${u}`, `export DATABASE_URL="${u}"`]) assert.equal(tidyUrl(s), u, s);
+  for (const s of [undefined, '', '  ', "''", 'DATABASE_URL=']) assert.equal(tidyUrl(s), '');
+  await assert.rejects(openStore({ url: 'khong', dir: '' }), (e) => /viết sai dạng[\s\S]*để trống/.test(explain(e, { url: 'khong' })));
 });

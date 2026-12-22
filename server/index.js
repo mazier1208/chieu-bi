@@ -3,7 +3,7 @@ import http from 'node:http';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { openStore } from './db.js';
+import { openStore, tidyUrl } from './db.js';
 import { api } from './api.js';
 import { statics } from './static.js';
 import { Hub } from './rooms.js';
@@ -37,7 +37,7 @@ export async function createServer({ url = '', dir = `${HERE}../data`, root = `$
 // Chỉ tự chạy khi được gọi thẳng. So theo đường dẫn thật để vẫn đúng khi thư mục nằm sau liên kết tượng trưng.
 const direct = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } };
 if (direct()) {
-  const E = process.env; const port = Number(E.PORT) || 3000; const dir = E.DATA_DIR || fileURLToPath(new URL('../data', import.meta.url)); const url = E.DATABASE_URL?.trim();
+  const E = process.env; const port = Number(E.PORT) || 3000; const dir = E.DATA_DIR || fileURLToPath(new URL('../data', import.meta.url)); const url = tidyUrl(E.DATABASE_URL);
   const fail = (e) => { const why = explain(e, { port, dir, url }); console.error(why ? `Không khởi động được máy chủ.\n${why}` : e); process.exit(1); };
   const app = await createServer({ url, dir, trustProxy: E.TRUST_PROXY ? E.TRUST_PROXY !== '0' : Boolean(E.RENDER || E.FLY_APP_NAME || E.RAILWAY_ENVIRONMENT || E.K_SERVICE) }).catch(fail);
   app.server.once('error', fail); app.server.listen(port, E.HOST || '0.0.0.0', () => { console.log(`Chiếu Bí đang chạy tại http://localhost:${port} (kho dữ liệu: ${app.db.kind})`); });

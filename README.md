@@ -38,7 +38,7 @@ docker build -t chieu-bi .
 docker run -d -p 3000:3000 -v chieubi:/data --name chieu-bi chieu-bi
 ```
 
-**Render**: đẩy mã lên GitHub, vào Render chọn New > Blueprint, trỏ tới kho mã. Tệp `render.yaml` đã có sẵn cấu hình. Gói miễn phí xóa đĩa mỗi lần khởi động lại, nên hãy tạo một PostgreSQL (Neon, Supabase hoặc Render) và điền chuỗi kết nối vào `DATABASE_URL`.
+**Render**: đẩy mã lên GitHub, vào Render chọn New > Blueprint, trỏ tới kho mã. Tệp `render.yaml` đã có sẵn cấu hình. Không cần điền gì để chạy. Gói miễn phí xóa đĩa mỗi lần khởi động lại, nên muốn giữ tài khoản và Elo thì tạo một PostgreSQL (Neon, Supabase hoặc Render), rồi thêm biến `DATABASE_URL` trong mục **Environment** của dịch vụ. Chuỗi này chứa mật khẩu, đừng đưa lên GitHub.
 
 Khi đặt sau proxy riêng (Nginx, Caddy, cloudflared), hãy chuyển tiếp cả WebSocket ở `/ws` và đặt `TRUST_PROXY=1` để máy chủ nhận đúng địa chỉ người chơi và bật cookie bảo mật. Không đặt thì cả nhóm bị tính chung một địa chỉ, dễ chạm giới hạn 8 tài khoản mới mỗi giờ.
 

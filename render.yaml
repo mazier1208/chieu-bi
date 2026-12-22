@@ -1,5 +1,6 @@
 # Cấu hình cho Render: New > Blueprint, chọn kho mã chứa tệp này.
-# Gói miễn phí không giữ tệp trên đĩa, nên hãy điền DATABASE_URL trỏ tới một PostgreSQL để không mất tài khoản.
+# Triển khai không cần điền gì. Gói miễn phí không giữ tệp trên đĩa, nên muốn giữ tài khoản và Elo thì sau khi chạy được,
+# vào mục Environment của dịch vụ trên Render, thêm DATABASE_URL trỏ tới một PostgreSQL (Neon, Supabase hoặc Render).
 services:
   - type: web
     name: chieu-bi
@@ -12,5 +13,3 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      - key: DATABASE_URL
-        sync: false

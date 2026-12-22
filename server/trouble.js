@@ -17,6 +17,6 @@ export function explain(e, { port = 3000, dir = 'data', url = '' } = {}) {
   if (code === '3D000') return 'Cơ sở dữ liệu ghi trong DATABASE_URL chưa có. Hãy tạo nó trước, hoặc sửa lại tên.';
   if (code === '42501') return 'Tài khoản PostgreSQL trong DATABASE_URL không có quyền tạo bảng.';
   if (OFFLINE.includes(code) || /timeout/i.test(text)) return `Không nối được tới PostgreSQL (${code || text}). Kiểm tra địa chỉ và cổng trong DATABASE_URL.`;
-  if (code === 'ERR_INVALID_URL') return 'DATABASE_URL viết sai dạng. Mẫu đúng: postgres://tên:mật-khẩu@địa-chỉ:5432/tên-cơ-sở-dữ-liệu';
+  if (code === 'ERR_INVALID_URL') return 'DATABASE_URL viết sai dạng. Mẫu đúng: postgresql://tên:mật-khẩu@địa-chỉ:5432/tên-cơ-sở-dữ-liệu\nChưa có PostgreSQL thì để trống biến này, trò chơi vẫn chạy nhưng tài khoản có thể mất khi máy chủ khởi động lại.';
   return null;
 }
