@@ -48,7 +48,7 @@ const SURFACES = {
 };
 
 const FRAG_PARS = (kind) => /* glsl */`
-varying vec3 vWp; uniform float uTime, uReflectOn, uDim; uniform sampler2D tMark, tMark2, tReflect; uniform vec2 uReflectRes; uniform vec3 uCLast, uCLegal, uCSel, uCCheck, uCHint, uCPower; uniform float uPixel;
+varying vec3 vWp; uniform float uHover, uTime, uReflectOn, uDim; uniform sampler2D tMark, tMark2, tReflect; uniform vec2 uReflectRes; uniform vec3 uCLast, uCLegal, uCSel, uCCheck, uCHint, uCPower; uniform float uPixel;
 ${NOISE}
 struct Surf { vec3 c; float r; float m; float coat; vec3 e; float h; float flat_; };
 Surf gS;
@@ -56,11 +56,16 @@ Surf surf(vec2 p){ Surf s; s.c = vec3(.5); s.r = .5; s.m = 0.; s.coat = 0.; s.e 
 void marks(vec2 p, inout Surf s){
   vec2 cell = clamp(floor(p), 0., 7.); vec2 f = p - cell; vec2 c = f - .5; float e = max(abs(c.x), abs(c.y)); float d = length(c); vec4 m = texture2D(tMark, (cell + .5) / 8.); vec4 m2 = texture2D(tMark2, (cell + .5) / 8.); float pulse = .5 + .5 * sin(uTime * 4.);
   float border = smoothstep(.4, .5, e); float inn = 1. - smoothstep(.485, .5, e);
+  if (cell.x + 16. * cell.y == uHover) {
+    vec3 blue = vec3(.075, .58, 1.);
+    s.c = mix(s.c, blue, .24 * inn);
+    s.e += blue * (.08 + .85 * smoothstep(.42, .47, e)) * inn;
+  }
   s.c = mix(s.c, uCLast, m.r * (.28 + .35 * border) * inn); s.e += uCLast * m.r * (.05 + .5 * border * border) * inn * (1. - s.flat_);
-  s.c = mix(s.c, uCSel, m.b * .4 * inn); s.e += uCSel * m.b * (smoothstep(.38, .47, e) * inn * (1.1 + .5 * pulse) + .1) * (1. - s.flat_ * .75);
+  s.c = mix(s.c, vec3(1., .72, .08), m.b * .4 * inn); s.e += vec3(1., .72, .08) * m.b * (smoothstep(.38, .47, e) * inn * (1.1 + .5 * pulse) + .1) * (1. - s.flat_ * .75);
   float dotm = 1. - smoothstep(.125, .15, d); float halo = exp(-d * d * 26.); float isDot = smoothstep(0., .5, m.g) * (1. - smoothstep(.55, .9, m.g)); float isCap = smoothstep(.55, 1., m.g);
-  s.c = mix(s.c, uCLegal, isDot * dotm); s.e += uCLegal * isDot * (dotm * .9 + halo * .45 * (1. - s.flat_)) * (.8 + .2 * pulse);
-  float rg = smoothstep(.035, .0, abs(d - .43 + .012 * pulse) - .022); s.c = mix(s.c, uCLegal, isCap * rg); s.e += uCLegal * isCap * (rg * 1.2 + smoothstep(.5, .3, d) * .16 * (1. - s.flat_));
+  s.c = mix(s.c, vec3(.1, .85, .32), isDot * dotm); s.e += vec3(.1, .85, .32) * isDot * (dotm * .9 + halo * .45 * (1. - s.flat_)) * (.8 + .2 * pulse);
+  float rg = smoothstep(.035, .0, abs(d - .43 + .012 * pulse) - .022); s.c = mix(s.c, vec3(1., .075, .04), isCap * rg); s.e += vec3(1., .075, .04) * isCap * (rg * 1.2 + smoothstep(.5, .3, d) * .16 * (1. - s.flat_));
   s.c = mix(s.c, uCCheck, m.a * .75 * exp(-d * d * 3.5)); s.e += uCCheck * m.a * exp(-d * d * (5. - 2. * pulse)) * (1.1 + .8 * pulse) * (1. - s.flat_ * .5);
   s.c = mix(s.c, uCHint, m2.r * (.35 + .4 * border) * inn); s.e += uCHint * m2.r * (.2 + border) * inn * (.7 + .5 * pulse);
   float pDot = smoothstep(0., .5, m2.b) * (1. - smoothstep(.55, .9, m2.b)); float pCap = smoothstep(.55, 1., m2.b); float edge = smoothstep(.37, .41, e) * (1. - smoothstep(.45, .47, e));
@@ -78,7 +83,7 @@ export function createBoard({ surface, frame, labels, marks = {}, gloss = 0.5 })
   const t2 = tex();
   const col = (v, k = 1) => ({ value: new THREE.Color(v).multiplyScalar(k) });
   const uniforms = {
-    ...globalUniforms, tMark: { value: t1 }, tMark2: { value: t2 }, tReflect: { value: null }, uReflectOn: { value: 0 }, uReflectRes: { value: new THREE.Vector2(1, 1) }, uDim: { value: 0 },
+    ...globalUniforms, uHover: { value: -1 }, tMark: { value: t1 }, tMark2: { value: t2 }, tReflect: { value: null }, uReflectOn: { value: 0 }, uReflectRes: { value: new THREE.Vector2(1, 1) }, uDim: { value: 0 },
     uCLast: col(marks.last ?? '#ffd24a'), uCLegal: col(marks.legal ?? '#4fe0a0'), uCSel: col(marks.select ?? '#ffffff'), uCCheck: col(marks.check ?? '#ff2a1a'), uCHint: col(marks.hint ?? '#4aa8ff'), uCPower: col(marks.power ?? '#a63dff'),
   };
   mat.onBeforeCompile = (sh) => {

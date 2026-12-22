@@ -135,24 +135,27 @@ export class Match {
   own(sq) { const p = sq >= 0 ? this.game.pieceAt(sq) : null; if (!p || !this.live) return false; if (this.myTurn) return p.color === this.turn; return this.canPre && p.color === this.me; }
   tryPre() { if (!this.pre || !this.myTurn || this.over) return; const { from, to } = this.pre; this.pre = null; const list = this.legalFrom(from).filter((m) => m.to === to); if (list.length) { const m = list.find((x) => x.promotion === 5) ?? list[0]; this.play(m.uci); } else this.paint(); }
   select(sq) { this.sel = sq; this.pre = null; if (this.hinted) this.hinted = null; this.paint(); if (sq >= 0) audio.play('tap', { vol: 0.7 }); }
-  // Chọn ô đích hợp lý nhất từ tia chuột: ưu tiên quân bị ăn, rồi tới ô dưới con trỏ.
-  target(pick) { const ok = new Set(this.canPre ? [...Array(128).keys()].filter((s) => !(s & 0x88) && s !== this.sel) : this.legalFrom(this.sel).map((m) => m.to)); if (pick.piece >= 0 && ok.has(pick.piece)) return pick.piece; if (pick.board >= 0 && ok.has(pick.board) && !this.own(pick.piece)) return pick.board; return -1; }
+  target({ board }) {
+    if (board < 0 || board === this.sel) return -1;
+    return this.canPre || this.legalFrom(this.sel).some((m) => m.to === board) ? board : -1;
+  }
   input() {
     const { stage, dir } = this.world; let drag = null; let was = -1;
+    const selectable = ({ board }) => this.own(board) ? board : -1;
     const lift = (p, on) => { if (p && !p.busy) p.liftGoal = on ? 0.32 : 0; };
     return {
-      grab: (k) => { if (dir.active || this.locked || this.dropping) return false; const s = this.own(k.piece) ? k.piece : this.own(k.board) && k.piece < 0 ? k.board : -1; if (s < 0) return false; was = this.sel; this.grabbed = s; return true; },
-      hover: (k) => { const t = this.dropping ? this.dropping.squares.has(k.board) : !dir.active && (this.own(k.piece) || (this.sel >= 0 && this.target(k) >= 0)); stage.canvas.style.cursor = t ? 'pointer' : ''; },
+      grab: (k) => { if (dir.active || this.locked || this.dropping) return false; const s = selectable(k); if (s < 0) return false; was = this.sel; this.grabbed = s; return true; },
+      hover: (k) => { const t = this.dropping ? this.dropping.squares.has(k.board) : !dir.active && (selectable(k) >= 0 || (this.sel >= 0 && this.target(k) >= 0)); stage.canvas.style.cursor = t ? 'pointer' : ''; },
       click: (k, b) => {
         if (dir.active) { dir.skip(); return; } if (b === 2) { this.select(-1); return; } if (this.locked || this.over && this.live) { return; }
         if (this.cursor >= 0) this.cursor = -1;
         if (this.dropping) { if (!this.dropAt(k.board)) this.cancelDrop(); return; }
         if (this.sel >= 0) { const t = this.target(k); if (t >= 0) { const f = this.sel; this.attempt(f, t); return; } }
-        const s = this.own(k.piece) ? k.piece : this.own(k.board) ? k.board : -1; this.select(s === was && s === this.sel ? -1 : s); was = -1;
+        const s = selectable(k); this.select(s === was && s === this.sel ? -1 : s); was = -1;
       },
       dragStart: () => { if (dir.active) return; drag = stage.pieceAt(this.grabbed); this.select(this.grabbed); lift(drag, true); stage.canvas.style.cursor = 'grabbing'; },
       dragMove: (k) => { if (drag && !drag.busy && k.point) { const [x, z] = k.point; drag.drag = [Math.max(-4.8, Math.min(4.8, x)), Math.max(-4.8, Math.min(4.8, z))]; stage.shadowDirty = true; } },
-      drop: (k) => { const p = drag; drag = null; stage.canvas.style.cursor = ''; if (!p) return; lift(p, false); const t = k.board; const from = this.sel; if (t >= 0 && t !== from && (this.canPre || this.legalFrom(from).some((m) => m.to === t))) { if (this.canPre) p.drag = null; else p.group.position.y = 0.3; this.attempt(from, t).then((ok) => { if (!ok) p.drag = null; }); } else { p.drag = null; if (t !== from && t >= 0) audio.play('error', { vol: 0.6 }); this.paint(); } },
+      drop: (k) => { const p = drag; drag = null; stage.canvas.style.cursor = ''; if (!p) return; lift(p, false); const t = this.target(k); const from = this.sel; if (t >= 0) { if (this.canPre) p.drag = null; else p.group.position.y = 0.3; this.attempt(from, t).then((ok) => { if (!ok) p.drag = null; }); } else { p.drag = null; if (k.board !== from && k.board >= 0) audio.play('error', { vol: 0.6 }); this.paint(); } },
       cancel: () => { if (drag) { drag.drag = null; lift(drag, false); drag = null; } this.select(-1); },
       tick: () => {},
     };

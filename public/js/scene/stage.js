@@ -74,7 +74,13 @@ export class Stage {
     canvas.addEventListener('webglcontextrestored', () => { this.handlers.restored?.(); });
   }
   get quality() { return QUALITY[this.q]; }
-  on(map) { Object.assign(this.handlers, map); }
+  on(map) {
+    Object.assign(this.handlers, map);
+    if ('hover' in map) {
+      this.hoverPoint = null;
+      if (this.board) this.board.uniforms.uHover.value = -1;
+    }
+  }
 
   applyQuality() {
     const c = this.quality;
@@ -215,6 +221,11 @@ export class Stage {
     this.rig.update(dt, this.real);
     globalUniforms.uNear.value = Math.max(1, this.camera.position.length() - 7.4);
     this.handlers.tick?.(dt);
+    // Tính lại khi camera di chuyển dù chuột đứng yên.
+    if (this.board && this.handlers.hover) {
+      const sq = this.hoverPoint ? this.pick(...this.hoverPoint).board : -1;
+      this.board.uniforms.uHover.value = sq;
+    }
     if (draw && this.arena) this.draw(moved);
   }
   draw() {
@@ -274,21 +285,11 @@ export class Stage {
     const ray = this.ray(x, y);
     const o = ray.origin;
     const d = ray.direction;
-    const t = -o.y / d.y;
-    const point = t > 0 ? [o.x + d.x * t, o.z + d.z * t] : null;
-    const board = point ? posSquare(...point) : -1;
-    let best = -1;
-    let bt = Infinity;
-    for (const p of this.pieces) {
-      if (p.gone || !p.group.visible) continue;
-      // Giao với hình trụ bao quanh quân.
-      const cx = o.x - p.group.position.x; const cz = o.z - p.group.position.z; const r = 0.33;
-      const a = d.x * d.x + d.z * d.z; const b = cx * d.x + cz * d.z; const c = cx * cx + cz * cz - r * r; const q = b * b - a * c;
-      if (q < 0) continue;
-      const tt = (-b - Math.sqrt(q)) / a; const y0 = o.y + d.y * tt; const y1 = o.y + d.y * ((-b + Math.sqrt(q)) / a); const hgt = p.height * 0.95 + p.group.position.y;
-      if (tt > 0 && Math.max(y0, y1) >= 0 && Math.min(y0, y1) <= hgt && tt < bt) { bt = tt; best = p.sq; }
-    }
-    return { piece: best, board, point };
+    // Tất cả thao tác dùng giao điểm với mặt bàn y = 0, bỏ qua mô hình 3D.
+    const t = Math.abs(d.y) > 1e-8 ? -o.y / d.y : -1;
+    if (t <= 0) return { board: -1, point: null };
+    const point = [o.x + d.x * t, o.z + d.z * t];
+    return { board: posSquare(...point), point };
   }
   input() {
     const c = this.canvas;
@@ -299,7 +300,9 @@ export class Stage {
     const at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     c.style.touchAction = 'none';
     c.addEventListener('contextmenu', (e) => e.preventDefault());
+    c.addEventListener('pointerleave', () => { this.hoverPoint = null; });
     c.addEventListener('pointerdown', (e) => {
+      this.hoverPoint = null;
       const p = at(e);
       ptr.set(e.pointerId, p);
       try { c.setPointerCapture(e.pointerId); } catch { /* con trỏ giả lập */ }
@@ -310,7 +313,7 @@ export class Stage {
     });
     c.addEventListener('pointermove', (e) => {
       const p = at(e);
-      if (!ptr.has(e.pointerId)) { this.handlers.hover?.(this.pick(...p)); return; }
+      if (!ptr.has(e.pointerId)) { this.hoverPoint = p; this.handlers.hover?.(this.pick(...p)); return; }
       const prev = ptr.get(e.pointerId);
       ptr.set(e.pointerId, p);
       if (mode === 'pinch' && ptr.size >= 2) {
@@ -324,12 +327,13 @@ export class Stage {
       const far = Math.hypot(p[0] - start.p[0], p[1] - start.p[1]);
       if (!start.moved && far > (start.touch ? 9 : 5)) { start.moved = true; if (mode === 'maybe') { mode = 'drag'; this.handlers.dragStart?.(start.pick); } }
       if (!start.moved) return;
-      if (mode === 'drag') this.handlers.dragMove?.(this.pick(...p));
+      if (mode === 'drag') { this.hoverPoint = p; this.handlers.dragMove?.(this.pick(...p)); }
       else if (mode === 'orbit' && !this.locked) this.rig.rotate((p[0] - prev[0]) * 0.0062, (p[1] - prev[1]) * 0.005);
     });
     const up = (e) => {
       if (!ptr.has(e.pointerId)) return;
       const p = at(e);
+      this.hoverPoint = null;
       ptr.delete(e.pointerId);
       if (mode === 'pinch') { if (!ptr.size) { mode = null; start = null; } return; }
       if (e.type === 'pointercancel') { if (mode === 'drag') this.handlers.cancel?.(); }
