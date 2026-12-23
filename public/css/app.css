@@ -381,3 +381,14 @@ claude-share { display: contents; } claude-share[hidden] { display: none; }
 .res .wish { justify-self: center; margin: 2px 0 4px; } .res .stars { gap: 8px; }
 @media (max-aspect-ratio: 1/1) { .col > .trial { top: calc(130px + var(--safe-t)); } .trial .wish { display: none; } .lvls button { grid-template-columns: 36px 1fr; } .lvls .stars { grid-column: 2; } }
 .lvls button:disabled { opacity: .5; cursor: default; } .lvls button:disabled:hover { background: var(--well); }
+
+/* Màn Mode: ba chế độ chơi đặc biệt */
+.modelist { display: grid; gap: 14px; }
+.modelist button { display: block; width: 100%; padding: 0; text-align: left; overflow: hidden; background: var(--well); border: 2px solid var(--chip-line); border-radius: var(--r); transition: border-color .15s, background .15s; }
+.modelist .pic { position: relative; display: block; height: clamp(74px, 15vh, 136px); overflow: hidden; }
+.modelist .pic i { position: absolute; inset: 0; background: center/cover; transition: transform .35s; }
+.modelist .pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgba(8, 4, 10, .82)); }
+.modelist b { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 6px; color: #fff; font-family: var(--disp); font-weight: var(--dweight); font-size: calc(27px * var(--dsize)); letter-spacing: var(--dspace); line-height: 1.15; text-shadow: 0 2px 5px rgba(0, 0, 0, .75); }
+.modelist span { display: block; text-wrap: balance; padding: 8px 14px 10px; color: var(--ink2); font-size: 14px; line-height: 1.4; }
+.modelist button:hover, .modelist button:focus-visible { border-color: var(--acc); background: var(--well2); }
+.motion .modelist button:hover .pic i, .motion .modelist button:focus-visible .pic i { transform: scale(1.05); }

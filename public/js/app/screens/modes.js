@@ -27,6 +27,6 @@ function setup(app, mode, page) {
     const me = o.color === 'random' ? (Math.random() < 0.5 ? 0 : 1) : o.color; const l = LEVELS[o.level - 1]; const you = { name: app.user?.name || profile.name || 'Bạn', avatar: app.user?.avatar ?? profile.avatar, kind: 'human' }; const ai = { name: l.name, kind: 'ai', level: l.id, note: `Máy cấp ${l.id}` }; app.play({ ...base, mode: 'ai', me, players: me ? [ai, you] : [you, ai] });
   };
   draw();
-  return { title: mode.name, cls: 'half', back: '', body: [h('.cityhead', {}, miniBoard(page.board ?? '8/8/8/8/8/8/8/8', Object.fromEntries(page.marks), { label: page.alt }), h('div', {}, h('ol', {}, mode.about.map((t) => h('li', {}, t))), btn('Xem đủ luật', () => rulesDialog(mode), { cls: 'sm', ic: 'book' }))),
+  return { title: mode.name, cls: 'half', back: 'mode', body: [h('.cityhead', {}, miniBoard(page.board ?? '8/8/8/8/8/8/8/8', Object.fromEntries(page.marks), { label: page.alt }), h('div', {}, h('ol', {}, mode.about.map((t) => h('li', {}, t))), btn('Xem đủ luật', () => rulesDialog(mode), { cls: 'sm', ic: 'book' }))),
     choice({ legend: 'Chơi với', value: o.who, n: 2, onchange: (v) => { o.who = v; put(); draw(); }, options: [{ value: 'ai', label: 'Máy' }, { value: 'local', label: 'Hai người một máy' }] }), box, btn('Vào ván', start, { cls: 'pri big' })] };
 }
