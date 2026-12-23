@@ -1,7 +1,7 @@
 // Thế giới 3D dùng chung cho cả trò chơi: sân khấu, đạo diễn, đổi bối cảnh, màn chào tự diễn.
 import { Stage } from '../scene/stage.js';
 import { ARENAS } from '../scene/arenas/index.js';
-import { PieceSet } from '../scene/pieces.js';
+import { PieceSet, squarePos } from '../scene/pieces.js';
 import { Director } from '../fx/director.js';
 import { Game } from '../chess/game.js';
 import { audio } from '../audio/index.js';
@@ -46,11 +46,20 @@ export class World {
   async play(info, { mode, quick } = {}) {
     const { stage, dir } = this; const p = stage.pieceAt(info.from); if (!p) return false;
     if (mode) dir.mode = mode; else this.calm();
+    if (info.act) { await this.act(info, quick); return true; }
     if (info.castle) { const row = info.to & 0x70; const rook = stage.pieceAt(row | (info.castle === 'K' ? 7 : 0)); if (quick || !rook) { await Promise.all([dir.move({ piece: p, to: info.to, quick }), rook && dir.move({ piece: rook, to: row | (info.castle === 'K' ? 5 : 3), quick })]); } else await dir.castle({ king: p, rook, kingTo: info.to, rookTo: row | (info.castle === 'K' ? 5 : 3) }); } else if (info.captured) { const v = stage.pieceAt(info.captureSquare); if (v) await dir.capture({ attacker: p, victim: v, to: info.to, mode: quick ? 'off' : dir.mode }); else await dir.move({ piece: p, to: info.to, quick }); } else await dir.move({ piece: p, to: info.to, quick, leap: info.power && info.type >= 4, fly: info.events?.some((e) => e.t === 'cloud') });
     if (info.promotion) { const q = stage.pieceAt(info.to); if (q && q.type === 1) { if (quick) { stage.removePiece(q); stage.addPiece(info.promotion, info.color, info.to); } else await dir.promote({ pawn: q, type: info.promotion }); } }
     // Quân xuất hiện thêm theo luật của chế độ.
-    for (const e of info.events ?? []) if (e.piece) await dir.summon({ type: e.piece, color: e.side, sq: e.sq, quick });
+    for (const e of info.events ?? []) if (e.piece) await dir.summon({ type: e.piece, color: e.side, sq: e.sq, quick }); else if (e.shift) { const k = stage.pieceAt(e.from); if (k) await dir.move({ piece: k, to: e.to, quick }); }
     return true;
+  }
+  // Phép thay nước đi: read chỉ soi sáng một quân, swap làm quân ở ô đi biến mất rồi Vua bay sang ô đến.
+  async act(info, quick) {
+    const { stage, dir } = this; const { fx } = dir; const at = squarePos(info.act === 'read' ? info.to : info.from); const P = [at[0], 0, at[1]];
+    if (!quick) { dir.sfx(info.act === 'read' ? 'shimmer' : 'chant'); fx.pillar(P, { r: 0.42, h: 3.6, dur: 1, a: info.act === 'read' ? '#ff5a4a' : '#ffcf4a', b: '#ffffff', power: 1.2 }); fx.ring(P, { r: 1.2, a: '#ffcf4a', b: '#ffffff' }); }
+    if (info.act === 'read') { if (!quick) await wait(450); return; }
+    const p = stage.pieceAt(info.from); if (p) { p.busy = true; if (!quick) await stage.tl.run(0.5, (k) => { p.rig.scale.setScalar(Math.max(0.01, 1 - k)); p.rig.position.y = k * 1.4; }); stage.removePiece(p); }
+    const k = stage.pieceAt(info.kingFrom); if (k) await dir.move({ piece: k, to: info.to, quick, fly: true });
   }
   // Sửa lại bàn nếu hình ảnh lệch với thế cờ thật.
   sync(game) { const want = game.pieces(); const s = this.stage; const same = want.length === s.pieces.length && want.every((w) => { const p = s.pieceAt(w.square); return p && p.type === w.type && p.color === w.color; }); if (!same) s.setPosition(layout(game)); return same; }

@@ -22,6 +22,10 @@ export const REASONS = {
   aborted: 'Ván cờ bị hủy',
   points: 'Đủ 30 điểm',
   arrive: 'Đường Tăng tới đích',
+  late: 'Hết hạn nước',
+  held: 'Cầm cự đủ nước',
+  caught: 'Bắt đúng kẻ cần bắt',
+  wronged: 'Ăn nhầm cả hai người vô tội',
 };
 
 const isLightSquare = (s) => ((fileOf(s) + rankOf(s)) & 1) === 1;

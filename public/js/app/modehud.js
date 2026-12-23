@@ -8,6 +8,7 @@ import { squarePos } from '../scene/pieces.js';
 import { audio } from '../audio/index.js';
 import { CLUSTERS, RULES } from '../modes/sieuanhhung.js';
 import { journeyPanel, journeyScore, lawBody } from './modehud-tayduky.js';
+import { trialPanel } from './modehud-nan81.js';
 
 const at = (c) => CLUSTERS[c].squares.map((s) => 'abcdefgh'[s & 7] + ((s >> 4) + 1)).join(', ');
 const POWERS = [[4, 'Xe', 'Trượt xuyên qua đúng 1 quân, được ăn quân'], [2, 'Mã', 'Nhảy xa hơn: 3 ô rồi rẽ 1 ô, được ăn quân'], [5, 'Hậu', 'Nhảy một nước như Mã, được ăn quân'], [3, 'Tượng', 'Bước 1 ô ngang hoặc dọc vào ô trống'], [1, 'Tốt', 'Bước chéo lên 1 ô trống, không vào hàng cuối']];
@@ -19,7 +20,7 @@ const cityLaw = () => [
 const LAWS = { sieuanhhung: cityLaw, tayduky: lawBody };
 export const rulesDialog = (rules, { ok = 'Đã hiểu' } = {}) => dialog((close) => [h('h2', {}, rules.name), h('.citylaw.txt', {}, h('ol', {}, rules.about.map((t) => h('li', {}, t))), LAWS[rules.id]()), btn(ok, () => close(), { cls: 'pri', autofocus: true })], { label: `Luật ${rules.name}`, cls: 'wide' });
 
-export const modePanel = (app, m) => (m.rules.id === 'tayduky' ? journeyPanel(app, m, () => rulesDialog(m.rules)) : cityPanel(app, m));
+export const modePanel = (app, m) => (m.rules.id === 'nan81' ? trialPanel(app, m) : m.rules.id === 'tayduky' ? journeyPanel(app, m, () => rulesDialog(m.rules)) : cityPanel(app, m));
 function cityPanel(app, m) {
   const fx = () => (SETS[settings.set] ?? SETS.sieuanhhung).fx; const rows = [0, 1].map((c) => {
     const num = h('b.num'); const fillEl = h('i'); const bolts = h('.bolts'); const bar = h('.bar', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': RULES.goal, 'aria-label': `Điểm của ${SIDE[c]}` }, fillEl, Array.from({ length: RULES.goal / RULES.step - 1 }, (_, i) => h('s', { style: { left: `${((i + 1) * 100 * RULES.step) / RULES.goal}%` } })));

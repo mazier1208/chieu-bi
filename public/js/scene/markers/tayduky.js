@@ -23,15 +23,16 @@ const DISC = `${HEAD} void main(){ vec2 c = vU * 2. - 1.; float r = length(c); f
 const SWIRL = `${HEAD} ${NOISE} void main(){ vec2 c = vU * 2. - 1.; float r = length(c); float t = atan(c.y, c.x); float n = ns(vec2(t * 2.2 + uTime * .8 + r * 3., r * 6.)) * .6 + .4; float band = smoothstep(.52, .7, r) * (1. - smoothstep(.8, .99, r)); gl_FragColor = vec4(uA * (.85 + .4 * n), clamp(band * n * 1.25, 0., 1.) * uK * uDim); }`;
 const RING = `${HEAD} void main(){ vec2 c = vU * 2. - 1.; float r = length(c); float w = fwidth(r) * 1.3; float t = fract(atan(c.y, c.x) / 6.2832 * 8. + uTime * .25); float o = smoothstep(.76 - w, .76, r) * (1. - smoothstep(.86, .86 + w, r)) * step(t, .62); float p = .5 + .5 * sin(uTime * 4.); gl_FragColor = vec4(uA * 1.3, clamp(o + (1. - smoothstep(0., .8, r)) * .3 * p, 0., 1.) * uK * uDim); }`;
 
-export function create(stage, { active = () => false } = {}) {
+// dest: hàng đích, tính từ 0. Để null thì không vẽ cổng đích.
+export function create(stage, { active = () => false, dest = RULES.dest } = {}) {
   const group = new THREE.Group(); const dim = { value: 1 }; const { uTime } = globalUniforms;
   const mesh = (geo, fragmentShader, color, order, add = false) => {
     const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { uTime, uDim: dim, uK: { value: 0 }, uA: { value: new THREE.Color(color) } }, vertexShader: VERT, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...(add ? { blending: THREE.AdditiveBlending } : { polygonOffset: true, polygonOffsetFactor: -3 }) }));
     m.renderOrder = order; m.frustumCulled = false; group.add(m); return m;
   };
   const floor = (w, d) => new THREE.PlaneGeometry(w, d).rotateX(-PI / 2); const K = (m) => m.material.uniforms.uK;
-  const goal = mesh(floor(8, 1), GOAL, '#ffc83a', 2); goal.position.set(0, 0.016, 3.5 - RULES.dest);
-  const gate = mesh(new THREE.PlaneGeometry(8, 1.1).translate(0, 0.55, 0), GATE, '#ffcf5a', 6, true); gate.position.set(0, 0.02, 3 - RULES.dest);
+  const goal = mesh(floor(8, 1), GOAL, '#ffc83a', 2); goal.position.set(0, 0.016, 3.5 - (dest ?? 0));
+  const gate = mesh(new THREE.PlaneGeometry(8, 1.1).translate(0, 0.55, 0), GATE, '#ffcf5a', 6, true); gate.position.set(0, 0.02, dest ? 3 - dest : 4); goal.visible = gate.visible = dest !== null;
   const warn = mesh(floor(8, 1), WARN, '#9a3cff', 2); warn.position.set(0, 0.018, 3.5 - DROP_RANK);
   const halo = mesh(new THREE.PlaneGeometry(1.15, 1.15), DISC, '#ffd257', 7); const base = mesh(floor(1.02, 1.02), DISC, '#ffbf2e', 3);
   const swirl = mesh(floor(1.16, 1.16), SWIRL, '#e6f4ff', 3); const spot = mesh(floor(0.96, 0.96), RING, '#ffd257', 3);

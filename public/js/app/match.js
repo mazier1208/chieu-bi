@@ -26,7 +26,7 @@ export class Match {
     Object.assign(this, { world, mode, players, me, time, net, flip, puzzle, variant, rules: modeOf(variant), armed: false, dropping: null }); this.game = createGame(variant, fen, start); for (const m of moves) this.game.move(m);
     this.listeners = new Set(); this.queue = []; this.sel = -1; this.cursor = -1; this.pre = null; this.ply = null; this.done = false; this.side = view ?? me ?? WHITE; this.top = false;
     const t = parseTime(time); this.clock = t && mode !== 'view' ? new Clock(t, { onflag: (c) => this.flagged(c), ontick: () => this.emit('clock') }) : null;
-    world.stopAttract(); world.set(this.game); world.view(this.side); if (this.rules) { this.title = this.rules.name; this.props = createMarkers(variant, world.stage, { active: () => world.dir.active }); this.drawProps(); } this.paint(); world.stage.on(this.input()); world.stage.locked = false;
+    world.stopAttract(); world.set(this.game); world.view(this.side); if (this.rules) { this.title = this.rules.name; this.props = createMarkers(variant, world.stage, { active: () => world.dir.active, level: this.game.level }); this.drawProps(); } this.paint(); world.stage.on(this.input()); world.stage.locked = false;
   }
   on(f) { this.listeners.add(f); return () => this.listeners.delete(f); }
   emit(type, data) { for (const f of [...this.listeners]) f(type, data); }
@@ -43,8 +43,10 @@ export class Match {
   legalFrom(sq) { return this.game.moves(sq).filter((m) => m.power === this.armed); }
   // Số lượt năng lực của bên đang được điều khiển ở máy này.
   get charges() { return this.rules ? this.game.pos.charges[this.me ?? this.turn] : 0; }
-  get canArm() { return this.myTurn && this.live && this.charges > 0; }
-  arm(on = !this.armed) { if (on && !this.canArm) return false; this.cancelDrop(true); this.armed = on; this.hinted = null; if (on && this.rules.power.side !== undefined) { const o = [...new Set(this.legalFrom().map((m) => m.from))]; if (o.length === 1) this.sel = o[0]; } if (this.sel >= 0 && !this.legalFrom(this.sel).length) this.sel = -1; audio.play(on ? 'charge' : 'tap', { vol: 0.6 }); this.paint(); this.emit('state'); return true; }
+  // Năng lực của ván: có chế độ mỗi màn một năng lực khác nhau.
+  get power() { return this.game.power ?? this.rules?.power ?? null; }
+  get canArm() { return this.myTurn && this.live && this.charges > 0 && (!this.game.power || this.game.moves().some((m) => m.power)); }
+  arm(on = !this.armed) { if (on && !this.canArm) return false; this.cancelDrop(true); this.armed = on; this.hinted = null; if (on && this.power.side !== undefined) { const o = [...new Set(this.legalFrom().map((m) => m.from))]; if (o.length === 1) this.sel = o[0]; } if (this.sel >= 0 && !this.legalFrom(this.sel).length) this.sel = -1; audio.play(on ? 'charge' : 'tap', { vol: 0.6 }); this.paint(); this.emit('state'); return true; }
   // Hết nước thường nhưng năng lực còn cứu được: bật sẵn để người chơi không tưởng là đã thua.
   rescue() { if (this.armed || !this.canArm || this.game.moves().some((m) => !m.power)) return; if (this.arm(true)) this.emit('rescue'); }
   drawProps() { const g = this.viewGame ?? this.game; this.props?.sync(g.state(), (sq) => g.pieceAt(sq)); }
@@ -83,10 +85,10 @@ export class Match {
     await world.play(info, { quick: hurry }); if (this.dead) return; if (!behind) { world.sync(game); this.paint(); this.drawProps(); }
     if (this.rules) { for (const e of info.events) this.props?.play(e); this.emit('shown', info); }
     if (info.mate) { this.paint(); if (!hurry && settings.finisher !== 'off') await world.mate(game); else audio.play('mate'); } else if (info.check && !behind) audio.play('check');
-    const last = this.rules?.finale[game.ended?.reason]; if (last && !behind && !hurry && settings.finisher !== 'off') { audio.play(last[2]); world.onCinema?.(true, { name: last[0], note: `${SIDE[info.color]} ${last[1]}` }); await wait(reducedMotion() ? 900 : 2000); world.onCinema?.(false, null); }
+    const last = this.rules?.finale[game.ended?.reason]; if (last && !behind && !hurry && settings.finisher !== 'off') { audio.play(last[2]); world.onCinema?.(true, { name: last[0], note: last[3] ? last[1] : `${SIDE[info.color]} ${last[1]}` }); await wait(reducedMotion() ? 900 : 2000); world.onCinema?.(false, null); }
     if (this.dead) return; if (game.ended && !behind) await this.finish(); else if (!behind && this.flip && !this.over && this.mode === 'local') { await wait(260); if (!this.dead) { this.side = this.turn; world.view(this.side, { top: this.top }); } }
   }
-  speak(i) { const q = i.castle ? (i.castle === 'K' ? 'nhập thành cánh vua' : 'nhập thành cánh hậu') : `${PIECE[i.type]} ${i.fromName} ${i.captured ? `ăn ${PIECE[i.captured]} ở` : 'đến'} ${i.toName}${i.promotion ? `, phong ${PIECE[i.promotion]}` : ''}`; say(`${SIDE[i.color]}: ${i.power ? `${this.rules.power.word}, ` : ''}${q}${i.mate ? ', chiếu hết' : i.check ? ', chiếu' : ''}`); }
+  speak(i) { const q = i.castle ? (i.castle === 'K' ? 'nhập thành cánh vua' : 'nhập thành cánh hậu') : `${PIECE[i.type]} ${i.fromName} ${i.captured ? `ăn ${PIECE[i.captured]} ở` : 'đến'} ${i.toName}${i.promotion ? `, phong ${PIECE[i.promotion]}` : ''}`; say(`${SIDE[i.color]}: ${i.power ? `${this.power.word}, ` : ''}${q}${i.mate ? ', chiếu hết' : i.check ? ', chiếu' : ''}`); }
 
   // ---- Máy ----
   async think() {
@@ -103,7 +105,7 @@ export class Match {
   get canUndo() { return (this.mode === 'ai' || this.mode === 'local' || this.mode === 'puzzle') && this.game.history.length > (this.mode === 'ai' && this.me === BLACK ? 1 : 0) && !this.world.dir.active; }
   async undo() {
     if (!this.canUndo) return; this.cancelDrop(true); brain.stop(); this.thinking = false; this.queue.length = 0; this.world.dir.clear(); if (!this.live) this.toLive(true); const n = this.mode === 'ai' ? (this.game.turn === this.me ? 2 : 1) : 1; const was = this.done; this.done = false; this.result = null;
-    this.world.set(this.game); for (let i = 0; i < n && this.game.history.length; i++) { const m = this.game.undo(); const { stage, dir } = this.world; for (const e of m.events ?? []) if (e.piece) { const x = stage.pieceAt(e.sq); if (x) stage.removePiece(x); } const p = stage.pieceAt(m.to); if (!p) continue; if (m.promotion) { stage.removePiece(p); stage.addPiece(1, m.color, m.to); } const q = stage.pieceAt(m.to); const jobs = [dir.move({ piece: q, to: m.from, quick: true })]; if (m.castle) { const row = m.to & 0x70; const r = stage.pieceAt(row | (m.castle === 'K' ? 5 : 3)); if (r) jobs.push(dir.move({ piece: r, to: row | (m.castle === 'K' ? 7 : 0), quick: true })); } await Promise.all(jobs); if (this.dead) return; if (m.captured) stage.addPiece(m.captured, m.color ^ 1, m.captureSquare); }
+    this.world.set(this.game); for (let i = 0; i < n && this.game.history.length; i++) { const m = this.game.undo(); const { stage, dir } = this.world; if (m.act || m.events?.some((e) => e.shift)) { stage.setPosition(layout(this.game)); continue; } for (const e of m.events ?? []) if (e.piece) { const x = stage.pieceAt(e.sq); if (x) stage.removePiece(x); } const p = stage.pieceAt(m.to); if (!p) continue; if (m.promotion) { stage.removePiece(p); stage.addPiece(1, m.color, m.to); } const q = stage.pieceAt(m.to); const jobs = [dir.move({ piece: q, to: m.from, quick: true })]; if (m.castle) { const row = m.to & 0x70; const r = stage.pieceAt(row | (m.castle === 'K' ? 5 : 3)); if (r) jobs.push(dir.move({ piece: r, to: row | (m.castle === 'K' ? 7 : 0), quick: true })); } await Promise.all(jobs); if (this.dead) return; if (m.captured) stage.addPiece(m.captured, m.color ^ 1, m.captureSquare); }
     this.world.sync(this.game); this.sel = -1; this.hinted = null; this.armed = false; this.drawProps(); if (this.clock) { this.clock.dead = false; if (this.game.history.length) this.clock.start(this.turn); else this.clock.stop(); } this.paint(); this.emit('state'); if (was) this.emit('reopen'); this.think();
   }
   resign() { const c = this.me ?? this.turn; if (this.net) { this.net.resign(); return; } brain.stop(); this.game.resign(c); this.endNow(); }
@@ -129,7 +131,7 @@ export class Match {
   paint() {
     const g = this.viewGame ?? this.game; const m = {}; const put = (sq, k, v = 1) => { (m[sq] ??= {})[k] = v; }; const last = g.history.at(-1); if (last) { put(last.from, 'last'); put(last.to, 'last'); }
     if (g.inCheck()) { const k = g.pieces().find((p) => p.type === 6 && p.color === g.turn); if (k) put(k.square, 'check'); }
-    if (this.dropping) { const d = this.dropping; put(d.from, 'last'); put(d.to, 'select'); for (const s of d.squares.keys()) put(s, 'power', 0.5); } else if (this.live) { if (this.sel >= 0) { put(this.sel, 'select'); if (settings.hints && !this.canPre) for (const x of this.legalFrom(this.sel)) put(x.to, this.armed ? 'power' : 'legal', x.captured ? 1 : 0.5); } else if (this.armed) for (const x of this.legalFrom()) put(x.from, 'can'); if (this.pre) { put(this.pre.from, 'hint'); put(this.pre.to, 'hint'); } if (this.hinted && !this.over) { put(this.hinted.from, 'hint'); put(this.hinted.to, 'hint'); if (this.hinted.drop >= 0) put(this.hinted.drop, 'power', 0.5); } }
+    if (this.dropping) { const d = this.dropping; put(d.from, 'last'); put(d.to, 'select'); for (const s of d.squares.keys()) put(s, 'power', 0.5); } else if (this.live) { if (this.sel >= 0) { put(this.sel, 'select'); if (settings.hints && !this.canPre) for (const x of this.legalFrom(this.sel)) put(x.to, this.armed ? 'power' : 'legal', x.captured || g.pieceAt(x.to) ? 1 : 0.5); } else if (this.armed) for (const x of this.legalFrom()) put(x.from, 'can'); if (this.pre) { put(this.pre.from, 'hint'); put(this.pre.to, 'hint'); } if (this.hinted && !this.over) { put(this.hinted.from, 'hint'); put(this.hinted.to, 'hint'); if (this.hinted.drop >= 0) put(this.hinted.drop, 'power', 0.5); } }
     if (this.cursor >= 0) put(this.cursor, 'mark'); this.world.marks(m); if (!this.live || this.over) this.hinted = null;
   }
   own(sq) { const p = sq >= 0 ? this.game.pieceAt(sq) : null; if (!p || !this.live) return false; if (this.myTurn) return p.color === this.turn; return this.canPre && p.color === this.me; }
