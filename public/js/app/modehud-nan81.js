@@ -11,6 +11,7 @@ export const wishList = (id, L, got = []) => h('ul.wish', {}, wishes(id, L).map(
 // Lời kể đầu màn: truyện, câu thoại, luật lạ và ba sao.
 export const taleDialog = (id, L, { ok = 'Bắt đầu', got } = {}) => dialog((close) => [h('.tale', {}, h('h2', {}, h('small', {}, `Chương ${chapterOf(id)}: ${CHAPTERS[chapterOf(id) - 1].name}`), `${id}. ${nameOf(id)}`), h('p', {}, L.story), h('blockquote', {}, `“${L.quote}” `, h('small', {}, `(${L.by})`)), h('p.law', {}, h('b', {}, `${L.rule[0]}. `), L.rule[1]), wishList(id, L, got)), btn(ok, () => close(), { cls: 'pri big', autofocus: true })], { label: `Màn ${id}: ${nameOf(id)}` });
 
+const CALL = { 2: 'Mã (Long Mã)', 3: 'Tượng (Sa Tăng)', 4: 'Xe (Bát Giới)', 5: 'Hậu (Ngộ Không)' };
 const REAL = ['', 'Tốt', 'Long Mã', 'Sa Tăng', 'Bát Giới', 'Ngộ Không'];
 export function trialPanel(app, m) {
   const { level: L } = m.game; const id = m.game.start.level; const walk = L.goal.type === 'rank' || L.goal.type === 'drift'; const unit = L.goal.type === 'drift' ? 'ô' : 'hàng'; let told = false; let armed = false;
@@ -28,6 +29,15 @@ export function trialPanel(app, m) {
   const status = (s) => {
     if (L.law.drift) return !s.steps ? 'Bè đã tới bến' : `Bè còn ${s.steps} ô. ${s.clear ? 'Ô trước đang trống, bè sẽ trôi tiếp' : 'Ô trước đang bị chặn, bè sẽ dừng'}`;
     const go = walk ? (s.steps ? `${L.hero} còn ${s.steps} ${unit} nữa` : `${L.hero} đã tới nơi`) : '';
+    if (L.law.isles) { const left = s.isles.filter((x) => !x.done).map((x) => squareName(x.sq)); return s.healed ? 'Cây nhân sâm đã sống lại' : left.length ? `Ngộ Không cần ghé ${left.join(', ')}` : 'Đủ ba đảo rồi, đưa Ngộ Không về đứng sát cây ở d4'; }
+    if (L.law.bones) return s.lives ? `Bạch Cốt Tinh còn ${s.lives} mạng.${s.chant ? ` Ngộ Không đứng im thêm ${s.chant} nước` : ''}` : 'Đã diệt được Bạch Cốt Tinh';
+    if (L.law.fog) return `${go}. ${s.unseen.length ? `Có ${s.unseen.length} quân Đen khuất trong sương` : 'Đang thấy hết quân Đen'}`;
+    if (L.law.letter) return 'Giữ Tốt mang thư, đưa nó tới hàng 8';
+    if (L.law.cage) return s.home ? (s.target >= 0 ? `Ngộ Không đã về! Săn Hoàng Bào ở ${squareName(s.target)}` : 'Đã bắt được Hoàng Bào') : s.homeIn ? `Cầm cự thêm ${s.homeIn} nước thì Ngộ Không về` : 'Ngộ Không đang trên đường về';
+    if (L.law.peaks) return `${go}. ${s.sealed ? `Còn ${s.peaks} ngọn núi đè Ngộ Không, đưa Tốt lên hàng 5` : s.peaksIn ? `Núi đè Ngộ Không sau ${s.peaksIn} nước` : s.peaks ? '' : 'Ngộ Không đã thoát'}`;
+    if (L.law.gourd) return s.callIn ? `Còn ${s.callIn} nước nữa hồ lô gọi ${CALL[s.call]}` : `Nước này hồ lô gọi ${CALL[s.call]}. Đừng đi quân đó!`;
+    if (L.law.well) return s.carry >= 0 ? `Bát Giới đang cõng vua Ô Kê ở ${squareName(s.carry)}, đi tối đa 2 ô` : 'Đưa Bát Giới tới giếng ở d5';
+    if (L.law.twins) return s.twins ? `Chưa rõ thật giả${s.magic ? ', còn 1 lần Niệm chú' : ''}` : `Kẻ giả đã lộ mặt, ăn nó đi!${s.chant ? ` Ngộ Không đứng im thêm ${s.chant} nước` : ''}`;
     if (L.law.fire) return s.fireIn ? `${['Cột a và h', 'Cột b và g', 'Cột c và f'][s.fireNext[0] & 7]} bén lửa sau ${s.fireIn} nước` : 'Chỉ còn cột d và e chưa cháy';
     if (L.law.robe) return s.mine ? `Quân mình đang giữ cà sa ở ${squareName(s.robe)}, đưa về sát Đường Tăng` : `Cà sa đang ở ${squareName(s.robe)}, trong tay Đen`;
     if (L.law.lives) return `${s.masked ? 'Ngộ Không đang cải trang, Đen không ăn được' : 'Ngộ Không đã lộ mặt'}. Bát Giới còn ${s.lives} mạng`;
@@ -47,7 +57,8 @@ export function trialPanel(app, m) {
   const off = m.on((t, d) => {
     if (t === 'shown') {
       if (!m.live) return; draw(d.state); for (const e of d.events) {
-        if (e.t === 'free') { audio.play('bigboom', { vol: 0.8 }); audio.play('monkey'); toast(`${L.by}: “${L.quote}”`, { ms: 5200 }); say('Bùa đã rơi, Ngộ Không được tự do'); }
+        if (e.t === 'free' && L.law.peaks) { audio.play('bigboom', { vol: 0.8 }); audio.play('monkey'); toast('Ngọn núi cuối cùng đã dời đi, Ngộ Không thoát rồi!', { ms: 5200 }); say('Ngộ Không được tự do'); }
+        else if (e.t === 'free') { audio.play('bigboom', { vol: 0.8 }); audio.play('monkey'); toast(`${L.by}: “${L.quote}”`, { ms: 5200 }); say('Bùa đã rơi, Ngộ Không được tự do'); }
         else if (e.t === 'reveal') { audio.play(e.bad ? 'gong' : 'bell', { vol: 0.7 }); const text = e.bad ? `Mã ở ${squareName(e.sq)} chính là Lưu Hồng!` : `Mã ở ${squareName(e.sq)} vô tội, đừng ăn.`; toast(text, { ms: 4600 }); say(text); }
         else if (e.t === 'wrong') { audio.play('error'); toast('Ăn nhầm người vô tội rồi!', { warn: true, ms: 4200 }); }
         else if (e.t === 'stop' && !m.over) toast('Bè phải dừng lại chờ.');
@@ -56,6 +67,7 @@ export function trialPanel(app, m) {
         else if (e.t === 'take') { audio.play('coin'); toast('Lấy được cà sa rồi, mang về sát Đường Tăng!', { ms: 4200 }); }
         else if (e.t === 'steal') { audio.play('error'); toast('Cà sa bị cướp lại rồi!', { warn: true, ms: 4200 }); }
         else if (e.t === 'unmask') { audio.play('monkey'); toast('Ngộ Không đã lộ mặt, từ giờ Đen ăn được ông.', { ms: 4600 }); }
+        else if (e.t === 'respawn' && L.law.bones) toast(`Bạch Cốt Tinh hiện lại thành ${e.name.toLowerCase()} ở ${squareName(e.sq)}.`, { ms: 4600 });
         else if (e.t === 'respawn') toast(`Bát Giới còn 1 mạng, hiện lại ở ${squareName(e.sq)}.`, { ms: 4600 });
         else if (e.t === 'gust') toast(d.events.some((x) => x.t === 'blow') ? 'Gió nổi lên, quân Trắng bị đẩy lùi!' : 'Gió nổi lên nhưng không đẩy được ai.', { ms: 3600 });
         else if (e.t === 'invite') { audio.play('holy'); toast(`${L.by}: “${L.quote}”`, { ms: 5200 }); say('Gió đã tắt, Hoàng Phong đứng im 3 nước'); }
@@ -63,9 +75,17 @@ export function trialPanel(app, m) {
         else if (e.t === 'sink') { if (e.side === 0) toast(`${REAL[e.type]} của bạn chìm mất rồi.`, { warn: true, ms: 4200 }); }
         else if (e.t === 'join') { audio.play('holy'); toast(`${L.by}: “${L.quote}”`, { ms: 5200 }); say('Sa Tăng về phe Trắng'); }
         else if (e.t === 'tied') { audio.play('lock'); toast(e.pig ? `${L.by}: “${L.quote}”` : `Quân ở ${squareName(e.sq)} bị trói tới hết màn.`, { warn: true, ms: 4600 }); }
+        else if (e.t === 'isle') { audio.play('coin'); toast(e.n < 3 ? `Đã ghé ${e.n} trên 3 đảo.` : 'Xin được nước cam lộ rồi, mau về tưới cây!', { ms: 3800 }); }
+        else if (e.t === 'slain') { audio.play(e.self ? 'chant' : 'coin'); if (!m.over) toast(e.self ? 'Thầy tưởng Ngộ Không giết người nên niệm chú. Ngộ Không đứng im 2 nước.' : 'Bạch Cốt Tinh bị diệt mà thầy không trách ai.', { warn: e.self, ms: 5200 }); }
+        else if (e.t === 'home') { audio.play('monkey'); toast(`Ngộ Không đã về, đang ở ${squareName(e.sq)}!`, { ms: 5200 }); say('Ngộ Không đã về'); }
+        else if (e.t === 'crush') { audio.play('bigboom', { vol: 0.8 }); toast(`${L.by}: “${L.quote}”`, { warn: true, ms: 5200 }); say('Ngộ Không bị ba ngọn núi đè'); }
+        else if (e.t === 'peak') { audio.play('dig'); if (e.n) toast(`Thần đất dời đi một ngọn, còn ${e.n} ngọn.`, { ms: 4200 }); }
+        else if (e.t === 'carry') { audio.play('water'); toast(`${L.by}: “${L.quote}”`, { ms: 5200 }); say('Bát Giới đã cõng nhà vua lên'); }
+        else if (e.t === 'expose') { audio.play('gong'); toast(`Kẻ ở ${squareName(e.sq)} là giả! Nó hiện nguyên hình thành Tượng Đen.${e.chant ? ' Ngộ Không đau đầu, đứng im 2 nước.' : ''}`, { ms: 5200 }); say(`Kẻ giả ở ${squareName(e.sq)}`); }
+        else if (e.t === 'suck' && L.law.gourd) { audio.play('gust'); toast(`${REAL[e.type]} thưa rồi! Bị hút vào hồ lô, không về nữa.`, { warn: true, ms: 4600 }); }
         else if (e.t === 'suck') { audio.play('gust'); toast(`${REAL[e.type]} bị hút vào tay áo, 3 nước nữa mới về.`, { ms: 4600 }); }
         else if (e.t === 'back') toast(`${REAL[e.type]} đã trở lại ở ${squareName(e.sq)}.`, { ms: 3600 });
-        else if (e.t === 'fall') toast('Ngộ Không bị ăn. 6 lượt nữa phân thân sẽ hiện ra ở hàng 1.', { ms: 4600 });
+        else if (e.t === 'fall') { if (!m.over) toast('Ngộ Không bị ăn. 6 lượt nữa phân thân sẽ hiện ra ở hàng 1.', { ms: 4600 }); }
         else if (e.t === 'clone') toast(`Phân thân khỉ hiện ra ở ${squareName(e.sq)}`);
       }
     } else if (t === 'rescue') toast(`Hết nước đi thường. Chỉ còn ${m.power.name} cứu được.`, { ms: 5200 }); else if ((t === 'state' || t === 'idle') && !m.running) { now(); if (m.armed && !armed) { told = true; toast(m.power.tip, { ms: 4600 }); } armed = m.armed; if (m.power && !told && t === 'state' && m.canArm) { told = true; toast(`Bấm ${m.power.name} để dùng thay một nước đi.`, { ms: 4600 }); } }

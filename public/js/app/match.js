@@ -81,14 +81,14 @@ export class Match {
   async pump() { this.running = true; while (this.queue.length && !this.dead) { const j = this.queue.shift(); try { await j(); } catch (e) { console.error(e); } } this.running = false; if (this.dead) return; this.clock?.hold(false); this.emit('idle'); for (const f of this.idlers?.splice(0) ?? []) f(); this.tryPre(); this.rescue(); }
   idle() { return this.running ? new Promise((ok) => { (this.idlers ??= []).push(ok); }) : Promise.resolve(); }
   async show(info, quick) {
-    const { world, game } = this; const behind = this.queue.length > 0; const hurry = quick || behind || document.hidden; this.world.marks({ [info.from]: { last: 1 }, [info.to]: { last: 1 } });
+    const { world, game } = this; const behind = this.queue.length > 0; const hurry = quick || behind || document.hidden; this.world.marks(info.hush && !game.ended ? {} : { [info.from]: { last: 1 }, [info.to]: { last: 1 } });
     await world.play(info, { quick: hurry }); if (this.dead) return; if (!behind) { world.sync(game); this.paint(); this.drawProps(); }
     if (this.rules) { for (const e of info.events) this.props?.play(e); this.emit('shown', info); }
     if (info.mate) { this.paint(); if (!hurry && settings.finisher !== 'off') await world.mate(game); else audio.play('mate'); } else if (info.check && !behind) audio.play('check');
     const last = this.rules?.finale[game.ended?.reason]; if (last && !behind && !hurry && settings.finisher !== 'off') { audio.play(last[2]); world.onCinema?.(true, { name: last[0], note: last[3] ? last[1] : `${SIDE[info.color]} ${last[1]}` }); await wait(reducedMotion() ? 900 : 2000); world.onCinema?.(false, null); }
     if (this.dead) return; if (game.ended && !behind) await this.finish(); else if (!behind && this.flip && !this.over && this.mode === 'local') { await wait(260); if (!this.dead) { this.side = this.turn; world.view(this.side, { top: this.top }); } }
   }
-  speak(i) { const q = i.castle ? (i.castle === 'K' ? 'nhập thành cánh vua' : 'nhập thành cánh hậu') : `${PIECE[i.type]} ${i.fromName} ${i.captured ? `ăn ${PIECE[i.captured]} ở` : 'đến'} ${i.toName}${i.promotion ? `, phong ${PIECE[i.promotion]}` : ''}`; say(`${SIDE[i.color]}: ${i.power ? `${this.power.word}, ` : ''}${q}${i.mate ? ', chiếu hết' : i.check ? ', chiếu' : ''}`); }
+  speak(i) { if (i.hush && !this.over) { say(`${SIDE[i.color]} đi trong sương${i.check ? ', chiếu' : ''}`); return; } const q = i.castle ? (i.castle === 'K' ? 'nhập thành cánh vua' : 'nhập thành cánh hậu') : `${PIECE[i.type]} ${i.fromName} ${i.captured ? `ăn ${PIECE[i.captured]} ở` : 'đến'} ${i.toName}${i.promotion ? `, phong ${PIECE[i.promotion]}` : ''}`; say(`${SIDE[i.color]}: ${i.power ? `${this.power.word}, ` : ''}${q}${i.mate ? ', chiếu hết' : i.check ? ', chiếu' : ''}`); }
 
   // ---- Máy ----
   async think() {
@@ -129,9 +129,9 @@ export class Match {
 
   // ---- Đánh dấu trên bàn ----
   paint() {
-    const g = this.viewGame ?? this.game; const m = {}; const put = (sq, k, v = 1) => { (m[sq] ??= {})[k] = v; }; const last = g.history.at(-1); if (last) { put(last.from, 'last'); put(last.to, 'last'); }
+    const g = this.viewGame ?? this.game; const m = {}; const put = (sq, k, v = 1) => { (m[sq] ??= {})[k] = v; }; const last = g.history.at(-1); if (last && !(last.hush && !g.ended)) { put(last.from, 'last'); put(last.to, 'last'); }
     if (g.inCheck()) { const k = g.pieces().find((p) => p.type === 6 && p.color === g.turn); if (k) put(k.square, 'check'); }
-    if (this.dropping) { const d = this.dropping; put(d.from, 'last'); put(d.to, 'select'); for (const s of d.squares.keys()) put(s, 'power', 0.5); } else if (this.live) { if (this.sel >= 0) { put(this.sel, 'select'); if (settings.hints && !this.canPre) for (const x of this.legalFrom(this.sel)) put(x.to, this.armed ? 'power' : 'legal', x.captured || g.pieceAt(x.to) ? 1 : 0.5); } else if (this.armed) for (const x of this.legalFrom()) put(x.from, 'can'); if (this.pre) { put(this.pre.from, 'hint'); put(this.pre.to, 'hint'); } if (this.hinted && !this.over) { put(this.hinted.from, 'hint'); put(this.hinted.to, 'hint'); if (this.hinted.drop >= 0) put(this.hinted.drop, 'power', 0.5); } }
+    if (this.dropping) { const d = this.dropping; put(d.from, 'last'); put(d.to, 'select'); for (const s of d.squares.keys()) put(s, 'power', 0.5); } else if (this.live) { if (this.sel >= 0) { put(this.sel, 'select'); if (settings.hints && !this.canPre) for (const x of this.legalFrom(this.sel)) put(x.to, this.armed ? 'power' : 'legal', (x.captured || g.pieceAt(x.to)) && !g.unseen?.(x.to) ? 1 : 0.5); } else if (this.armed) for (const x of this.legalFrom()) put(x.from, 'can'); if (this.pre) { put(this.pre.from, 'hint'); put(this.pre.to, 'hint'); } if (this.hinted && !this.over) { put(this.hinted.from, 'hint'); put(this.hinted.to, 'hint'); if (this.hinted.drop >= 0) put(this.hinted.drop, 'power', 0.5); } }
     if (this.cursor >= 0) put(this.cursor, 'mark'); this.world.marks(m); if (!this.live || this.over) this.hinted = null;
   }
   own(sq) { const p = sq >= 0 ? this.game.pieceAt(sq) : null; if (!p || !this.live) return false; if (this.myTurn) return p.color === this.turn; return this.canPre && p.color === this.me; }

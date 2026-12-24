@@ -1,7 +1,7 @@
 // Máy đánh cho chế độ đặc biệt: dùng lại bộ tìm kiếm của cờ thường, thêm cách nhìn điểm, trạm và năng lực.
 import { Engine, MATE } from './engine.js';
-import { WHITE, BLACK, KING } from '../chess/core.js';
-import { NONE, X, fireStage, isStuck, near, onRaft, statueAt } from '../modes/nan81-effects.js';
+import { WHITE, BLACK, KING, parseSquare } from '../chess/core.js';
+import { NONE, X, chanted, fireStage, isStuck, near, onRaft, statueAt } from '../modes/nan81-effects.js';
 import { CLUSTERS, RULES } from '../modes/sieuanhhung.js';
 
 const { period } = RULES;
@@ -84,8 +84,8 @@ class TrialEngine extends ModeEngine {
     if (goal.type === 'drift') { v -= (goal.at - k) * 70; for (let s = k + 1; s <= goal.at; s++) if (board[s] || pos.attacked(s, BLACK)) v -= s === k + 1 ? 45 : 14; }
     // Càng ít ô nước an toàn thì Bạch Long càng dễ bị bắt.
     if (law.dive) { const s = pos.marks[0]; for (const d of [0, 14, 18, -14, -18]) { const t = s + d; if (!(t & 0x88) && law.river.includes(t >> 4) && (!d || !board[t]) && !pos.attacked(t, WHITE)) v -= 45; } }
-    if (pos.laws.length || law.robe) v += this.trouble(pos, k);
-    if (pos.sealed) { const q = pos.monkey; v -= 480 + 40 * Math.max(Math.abs((k & 7) - (q & 7)), Math.abs((k >> 4) - (q >> 4))); }
+    if (pos.laws.length || law.robe || law.letter) v += this.trouble(pos, k);
+    if (pos.sealed && law.peaks) v -= 260 + 110 * pos.ex[X.PEAKS]; else if (pos.sealed) { const q = pos.monkey; v -= 480 + 40 * Math.max(Math.abs((k & 7) - (q & 7)), Math.abs((k >> 4) - (q >> 4))); }
     return super.evaluate(pos) + (pos.side === WHITE ? v : -v);
   }
   // Điểm riêng của các biến cố chương 2, dương là lợi cho Trắng.
@@ -99,6 +99,13 @@ class TrialEngine extends ModeEngine {
     if (law.weak) { const far = []; for (let i = 0; i < pos.count[WHITE]; i++) far.push(Math.max(0, goal.rank - (pos.list[i] >> 4))); far.sort((a, b) => a - b); v -= (far[0] + far[1] + (far[2] ?? 6)) * 85; if (law.weak.includes(k >> 4)) v -= 40; }
     if (law.friend) v += ex[X.JOIN] ? 300 : 0;
     if (law.statues) for (let i = 0; i < pos.count[WHITE]; i++) if (isStuck(pos, pos.list[i])) v -= VALUE[board[pos.list[i]] & 7];
+    if (law.isles) { const m = pos.monkey; const seen = law.isles.filter((_, i) => ex[X.SEEN] >> i & 1).length; v += seen * 320 - (m === NONE ? 0 : seen === 3 ? (near(m, pos.blocks[0]) - 1) * 40 : 0); if (seen < 3 && law.isles.some((s, i) => !(ex[X.SEEN] >> i & 1) && pos.attackersOf(parseSquare(s), WHITE).includes(m))) v += 110; }
+    if (law.bones) v += (3 - ex[X.LIVES]) * 420;
+    if ((law.bones || law.twins) && chanted(pos)) v -= 90;
+    if (law.letter && pos.marks[0] !== NONE) { const s = pos.marks[0]; v += [0, 0, 0, 40, 100, 200, 360, 900][s >> 4]; if (board[s + 16] >> 3 === BLACK) v -= 60; }
+    if (law.peaks && ex[X.PEAKS] && !pos.sealed) v += (3 - ex[X.PEAKS]) * 40;
+    if (law.gourd) v += (Number(pos.marks[0] === NONE) + Number(pos.marks[1] === NONE)) * 220;
+    if (law.well && pos.marks[0] !== NONE) v += ex[X.CARRY] ? 800 - (pos.marks[0] >> 4) * 90 : pos.attackersOf(parseSquare(law.well), WHITE).includes(pos.marks[0]) ? 130 : -near(pos.marks[0], parseSquare(law.well)) * 30;
     if (law.sleeve && ex[X.OUT]) v += VALUE[ex[X.OUT] & 7] - 60;
     return v;
   }

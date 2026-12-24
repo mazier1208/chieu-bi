@@ -46,8 +46,8 @@ export class World {
   async play(info, { mode, quick } = {}) {
     const { stage, dir } = this; const p = stage.pieceAt(info.from); if (!p) return false;
     if (mode) dir.mode = mode; else this.calm();
-    if (info.act) { await this.act(info, quick); return true; }
-    if (info.castle) { const row = info.to & 0x70; const rook = stage.pieceAt(row | (info.castle === 'K' ? 7 : 0)); if (quick || !rook) { await Promise.all([dir.move({ piece: p, to: info.to, quick }), rook && dir.move({ piece: rook, to: row | (info.castle === 'K' ? 5 : 3), quick })]); } else await dir.castle({ king: p, rook, kingTo: info.to, rookTo: row | (info.castle === 'K' ? 5 : 3) }); } else if (info.captured) { const v = stage.pieceAt(info.captureSquare); if (v) await dir.capture({ attacker: p, victim: v, to: info.to, mode: quick ? 'off' : dir.mode }); else await dir.move({ piece: p, to: info.to, quick }); } else await dir.move({ piece: p, to: info.to, quick, leap: info.power && info.type >= 4, fly: info.events?.some((e) => e.t === 'cloud') });
+    if (info.act) { await this.act(info, quick); if (info.act !== 'chant') return true; } // niệm chú xong thì kẻ giả lộ mặt ở phần biến cố bên dưới
+    else if (info.castle) { const row = info.to & 0x70; const rook = stage.pieceAt(row | (info.castle === 'K' ? 7 : 0)); if (quick || !rook) { await Promise.all([dir.move({ piece: p, to: info.to, quick }), rook && dir.move({ piece: rook, to: row | (info.castle === 'K' ? 5 : 3), quick })]); } else await dir.castle({ king: p, rook, kingTo: info.to, rookTo: row | (info.castle === 'K' ? 5 : 3) }); } else if (info.captured) { const v = stage.pieceAt(info.captureSquare); if (v) await dir.capture({ attacker: p, victim: v, to: info.to, mode: quick ? 'off' : dir.mode }); else await dir.move({ piece: p, to: info.to, quick }); } else await dir.move({ piece: p, to: info.to, quick, leap: info.power && info.type >= 4, fly: info.events?.some((e) => e.t === 'cloud') });
     if (info.promotion) { const q = stage.pieceAt(info.to); if (q && q.type === 1) { if (quick) { stage.removePiece(q); stage.addPiece(info.promotion, info.color, info.to); } else await dir.promote({ pawn: q, type: info.promotion }); } }
     // Quân xuất hiện thêm theo luật của chế độ.
     const list = info.events ?? []; const blown = list.filter((e) => e.t === 'blow'); if (list.some((e) => e.t === 'gust')) await this.gust(blown, quick);
@@ -70,10 +70,10 @@ export class World {
     if (!quick) await stage.tl.run(0.45, (k) => go.forEach(([p], i) => { p.group.position.z = from[i] + k; p.rig.rotation.x = Math.sin(k * Math.PI) * 0.22; }));
     for (const [p, to] of go) { p.busy = false; p.rig.rotation.x = 0; p.place(to); }
   }
-  // Phép thay nước đi: raft đặt một ô bè, read chỉ soi sáng một quân, swap làm quân ở ô đi biến mất rồi Vua bay sang ô đến.
+  // Phép thay nước đi: raft đặt một ô bè, read chỉ soi sáng một quân, chant niệm chú, strike đánh nhầm thầy thật, swap làm quân ở ô đi biến mất rồi Vua bay sang ô đến.
   async act(info, quick) {
     const { stage, dir } = this; const { fx } = dir; const at = squarePos(info.act === 'swap' ? info.from : info.to); const P = [at[0], 0, at[1]];
-    if (!quick) { dir.sfx(info.act === 'read' ? 'shimmer' : 'chant'); fx.pillar(P, { r: 0.42, h: 3.6, dur: 1, a: info.act === 'read' ? '#ff5a4a' : '#ffcf4a', b: '#ffffff', power: 1.2 }); fx.ring(P, { r: 1.2, a: '#ffcf4a', b: '#ffffff' }); }
+    if (!quick) { dir.sfx({ read: 'shimmer', strike: 'gong' }[info.act] ?? 'chant'); if (info.act === 'strike') { const p = stage.pieceAt(info.from); if (p) p.drag = null; stage.rig.shake?.(0.4); } fx.pillar(P, { r: 0.42, h: 3.6, dur: 1, a: info.act === 'read' || info.act === 'strike' ? '#ff5a4a' : '#ffcf4a', b: '#ffffff', power: 1.2 }); fx.ring(P, { r: 1.2, a: '#ffcf4a', b: '#ffffff' }); }
     if (info.act !== 'swap') { if (!quick) await wait(450); return; }
     const p = stage.pieceAt(info.from); if (p) { p.busy = true; if (!quick) await stage.tl.run(0.5, (k) => { p.rig.scale.setScalar(Math.max(0.01, 1 - k)); p.rig.position.y = k * 1.4; }); stage.removePiece(p); }
     const k = stage.pieceAt(info.kingFrom); if (k) await dir.move({ piece: k, to: info.to, quick, fly: true });

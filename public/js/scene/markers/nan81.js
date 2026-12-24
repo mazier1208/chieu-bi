@@ -1,8 +1,9 @@
 // Vật trên bàn của chế độ 81 nạn: hào quang và cổng đích mượn của Thỉnh Kinh, thêm nhãn tên và vật riêng của từng màn
-// (núi đá và lá bùa, sông, bè, vành đá, ranh giới, lửa, dây trói, tay áo).
+// (núi đá và lá bùa, sông, bè, vành đá, ranh giới, lửa, dây trói, tay áo, rừng cây và sương, cây nhân sâm, cũi, giếng).
 import * as THREE from '../../../vendor/three.js';
 import { globalUniforms } from '../piece-material.js';
 import { squarePos } from '../pieces.js';
+import { parseSquare } from '../../chess/core.js';
 import { seeded } from '../builder.js';
 import * as journey from './tayduky.js';
 
@@ -39,6 +40,7 @@ function tag(text, { bg = 'rgba(8, 32, 40, .86)', ink = '#fff3d6', line = '#e9bd
   g.font = font; g.fillStyle = bg; g.strokeStyle = line; g.lineWidth = 4; g.beginPath(); g.roundRect(3, 3, w - 6, 58, 28); g.fill(); g.stroke(); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 34);
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); s.scale.set((0.27 * w) / 64, 0.27, 1); s.renderOrder = 30; return s;
 }
+const ISLES = ['Bồng Lai', 'Phương Trượng', 'Doanh Châu'];
 const FACES = { hidden: ['?', { bg: 'rgba(70, 20, 90, .9)', line: '#d9a0ff' }], good: ['Vô tội', { bg: 'rgba(16, 84, 46, .92)', line: '#8ff0ae' }], bad: ['Lưu Hồng', { bg: 'rgba(130, 18, 18, .94)', line: '#ffb39e' }] };
 
 export function create(stage, { active = () => false, level } = {}) {
@@ -51,17 +53,24 @@ export function create(stage, { active = () => false, level } = {}) {
   if (law.pit) parts.push(rim(group, keep));
   if (law.drift) parts.push(raft(stage, group, keep, flat, goal));
   if (law.dive) parts.push(diver(stage));
-  if (law.sealed) parts.push(mountain(stage, group, keep));
+  if (law.fog) parts.push(mist(stage, group, keep));
+  if (law.blocks) parts.push(trees(stage, group, keep, law));
+  if (law.cage) parts.push(cage(stage, group, keep));
+  if (law.well) parts.push(pit(group, keep, law));
+  if (law.sealed || law.peaks) parts.push(mountain(stage, group, keep));
   if (law.fire) parts.push(blaze(group, keep, cut, flat));
   if (law.friend) parts.push(planks(group, keep));
-  if (law.statues) parts.push(ropes(stage, group, keep));
-  if (law.invite || law.sleeve || law.weak || law.statues) parts.push(rings(flat));
+  if (law.statues || law.bones || law.twins) parts.push(ropes(stage, group, keep));
+  if (law.invite || law.sleeve || law.weak || law.statues || law.isles || law.gourd || law.well) parts.push(rings(flat));
+  // Bảng tên cắm ở ô, không theo quân nào.
+  const signs = [...(law.isles ?? []).map((sq, i) => [sq, ISLES[i]]), ...(law.well ? [[law.well, 'Giếng']] : [])].map(([sq, text]) => { const el = tag(text, { bg: 'rgba(16, 60, 84, .9)', line: '#9fe3ff' }); const [x, z] = squarePos(parseSquare(sq)); el.position.set(x, 0.2, z + 0.34); el.scale.multiplyScalar(0.82); group.add(el); own.push(el.material.map, el.material); return el; });
   // Nhãn tên: tạo lại khi danh sách đổi, rồi bám theo quân đang đứng ở ô đó.
   let tags = []; let shown = ''; const drop = () => { for (const t of tags) { t.el.removeFromParent(); t.el.material.map.dispose(); t.el.material.dispose(); } tags = []; };
   const retag = () => {
     // Chữ thêm vào nhãn: vật đang mang, lớp cải trang, số mạng, dây trói.
     const own = new Map(S.names.map((x) => [x.sq, x.name])); const plus = (sq, text) => { if (sq >= 0 && sq < 120) own.set(sq, own.has(sq) ? `${own.get(sq)} · ${text}` : text); };
-    if (S.robe !== undefined) plus(S.robe, 'Cà sa'); if (S.masked) plus(S.monkey, 'Thúy Lan'); if (S.lives) plus(S.target, `${S.lives} mạng`); if (S.lock) plus(S.target, 'đứng im'); for (const s of S.stuck ?? []) plus(s, 'bị trói');
+    if (S.robe !== undefined) plus(S.robe, 'Cà sa'); if (S.masked) plus(S.monkey, 'Thúy Lan'); if (S.lives) plus(S.target, `${S.lives} mạng`); if (S.lock) plus(S.target, 'đứng im'); for (const s of S.stuck ?? []) plus(s, S.chant ? 'đau đầu' : 'bị trói');
+    if (S.sealed && S.peaks) plus(S.monkey, `${S.peaks} ngọn núi`); if (S.carry >= 0) plus(S.carry, 'cõng vua');
     const list = [...[...own].map(([sq, text]) => ({ sq, text, look: sq === S.robe ? { bg: 'rgba(130, 18, 18, .94)', line: '#ffd257' } : undefined })), ...S.suspects.filter((x) => x.sq >= 0).map((x) => ({ sq: x.sq, text: FACES[x.face][0], look: FACES[x.face][1] }))]; const key = JSON.stringify(list); if (key === shown && tags.every((t) => stage.pieces.includes(t.p))) return; shown = key; drop();
     for (const x of list) { const p = stage.pieceAt(x.sq); if (!p) continue; const el = tag(x.text, x.look); group.add(el); tags.push({ el, p }); }
   };
@@ -70,8 +79,8 @@ export function create(stage, { active = () => false, level } = {}) {
     sync(state, at) { S = state; base.sync({ ...state, next: 0, monkey: state.sealed ? -1 : state.monkey }, at); for (const x of parts) x.sync?.(state); retag(); },
     play(e) { base.play(e); for (const x of parts) x.play?.(e); },
     update(sdt, t, dt) {
-      time += dt; if (!S) return; dim.value += ((active() ? 0 : 1) - dim.value) * (1 - Math.exp(-dt * 8)); for (const x of parts) x.update?.(dt, time);
-      for (const { el, p } of tags) { el.visible = stage.pieces.includes(p) && !p.gone; const g = p.group.position; el.position.set(g.x, g.y + p.rig.position.y + p.height + 0.2, g.z); el.material.opacity = dim.value; }
+      time += dt; if (!S) return; dim.value += ((active() ? 0 : 1) - dim.value) * (1 - Math.exp(-dt * 8)); for (const el of signs) el.material.opacity = dim.value; for (const x of parts) x.update?.(dt, time);
+      for (const { el, p } of tags) { el.visible = stage.pieces.includes(p) && !p.gone && p.group.visible; const g = p.group.position; el.position.set(g.x, g.y + p.rig.position.y + p.height + 0.2, g.z); el.material.opacity = dim.value; }
     },
     dispose() { drop(); base.dispose(); for (const x of parts) x.dispose?.(); const i = stage.systems.indexOf(api); if (i >= 0) stage.systems.splice(i, 1); group.removeFromParent(); group.traverse((m) => { m.geometry?.dispose(); m.dispose?.(); }); for (const x of own) x.dispose(); },
   };
@@ -91,6 +100,43 @@ function blaze(group, keep, cut, flat) {
     const up = [0.6, 2.2].map((r, i) => { const m = cut(new THREE.PlaneGeometry(0.92, 0.95).translate(0, 0.47, 0), FLAME, {}, 8); m.position.set(x + (i ? 0.14 : -0.12), 0.01, z + (i ? -0.12 : 0.14)); m.rotation.y = r + s; return m; }); cells.push({ s, floor, up }); }
   return { sync(S) { const hot = new Set(S.fire); const soon = new Set(S.fireNext); for (const c of cells) { const on = hot.has(c.s); c.floor.visible = on || soon.has(c.s); c.floor.material.uniforms.uHot.value = on ? 1 : 0; for (const m of c.up) m.visible = on; } } };
 }
+// Sương rừng: hai lớp mây trên những ô không ai nhìn tới, và quân Đen khuất trong đó thì không vẽ.
+const MIST = `varying vec2 vU; uniform float uTime, uK; uniform sampler2D uMask; ${NOISE} void main(){ float n = ns(vU * 7. + vec2(uTime * .12, uK * 3.)) * .6 + ns(vU * 15. - vec2(uTime * .17, uTime * .06)) * .4; float a = smoothstep(.25, .8, texture2D(uMask, vU).r + (n - .5) * .35); gl_FragColor = vec4(mix(vec3(.2, .27, .29), vec3(.62, .7, .7), n), a * (uK > .5 ? .34 + .3 * n : .78)); }`;
+function mist(stage, group, keep) {
+  const data = new Uint8Array(64); const mask = keep(new THREE.DataTexture(data, 8, 8, THREE.RedFormat)); mask.minFilter = mask.magFilter = THREE.LinearFilter; mask.unpackAlignment = 1; mask.needsUpdate = true; let S = null;
+  for (const k of [0, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), keep(new THREE.ShaderMaterial({ uniforms: { uTime: globalUniforms.uTime, uMask: { value: mask }, uK: { value: k } }, vertexShader: PLAIN, fragmentShader: MIST, transparent: true, depthWrite: false }))); m.position.y = k ? 0.42 : 0.03; m.renderOrder = 4 + k * 4; group.add(m); }
+  return {
+    sync(s) { S = s; data.fill(0); for (const q of s.dark) data[(q >> 4) * 8 + (q & 7)] = 255; mask.needsUpdate = true; },
+    update() { if (S) for (const p of stage.pieces) { const on = p.color === 0 || !S.unseen.includes(p.sq); if (p.group.visible !== on) { p.group.visible = on; stage.shadowDirty = true; } } },
+    dispose() { for (const p of stage.pieces) p.group.visible = true; },
+  };
+}
+// Cây chắn đường. Màn cây nhân sâm: cây trơ cành, cứu được thì ra lá và quả.
+function trees(stage, group, keep, law) {
+  const r = seeded(21); const mat = (color, more) => keep(new THREE.MeshStandardMaterial({ color, roughness: 0.95, flatShading: true, ...more })); const bark = mat(law.isles ? '#7d6a55' : '#5a4230'); const leaf = mat(law.isles ? '#58b04a' : '#2f5a3a'); const fruit = mat('#ffd9a0', { emissive: '#a5662a', emissiveIntensity: 0.5 }); const crown = new THREE.Group();
+  const add = (geo, m, x, y, z, to = group) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
+  for (const name of law.blocks) {
+    const [x, z] = squarePos(parseSquare(name));
+    if (!law.isles) { add(new THREE.CylinderGeometry(0.07, 0.11, 0.4, 7), bark, x, 0.2, z); for (let i = 0; i < 3; i++) { const o = add(new THREE.ConeGeometry(0.4 - i * 0.1, 0.46, 8), leaf, x, 0.45 + i * 0.25, z); o.rotation.y = r() * 6; } continue; }
+    add(new THREE.CylinderGeometry(0.08, 0.17, 0.75, 7), bark, x, 0.37, z);
+    for (let i = 0; i < 7; i++) { const a = i * 0.9; const n = 0.34 + r() * 0.14; const o = add(new THREE.CylinderGeometry(0.015, 0.045, n, 5).translate(0, n / 2, 0), bark, x, 0.5 + (i % 3) * 0.12, z); o.rotation.set(Math.sin(a) * 0.95, 0, Math.cos(a) * 0.95); }
+    for (let i = 0; i < 8; i++) { const a = i * 0.8; add(boulder(0.2 + r() * 0.07, r), leaf, x + Math.sin(a) * 0.25, 0.85 + (i % 3) * 0.13, z + Math.cos(a) * 0.25, crown); add(new THREE.SphereGeometry(0.05, 8, 6), fruit, x + Math.sin(a + 0.4) * 0.42, 0.78 + (i % 2) * 0.2, z + Math.cos(a + 0.4) * 0.42, crown); }
+  }
+  crown.visible = false; group.add(crown); return { sync(S) { if (crown.visible !== Boolean(S.healed)) { crown.visible = Boolean(S.healed); stage.shadowDirty = true; } } };
+}
+// Cũi gỗ quanh Đường Tăng hóa hổ.
+function cage(stage, group, keep) {
+  const wood = keep(new THREE.MeshStandardMaterial({ color: '#7a5230', roughness: 0.85 })); const box = new THREE.Group(); const add = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wood); m.position.set(x, y, z); m.castShadow = true; box.add(m); };
+  for (const y of [0.05, 1.12]) for (const s of [-0.42, 0.42]) { add(0.92, 0.07, 0.07, 0, y, s); add(0.07, 0.07, 0.92, s, y, 0); }
+  for (let i = 0; i < 5; i++) { const v = -0.42 + i * 0.21; for (const s of [-0.42, 0.42]) { add(0.035, 1.08, 0.035, v, 0.58, s); if (i % 4) add(0.035, 1.08, 0.035, s, 0.58, v); } }
+  group.add(box); return { update() { const k = stage.pieces.find((p) => p.type === 6 && p.color === 0); if (k) box.position.set(k.group.position.x, 0, k.group.position.z); } };
+}
+// Miệng giếng đá thấp, quân đứng lên được.
+function pit(group, keep, law) {
+  const r = seeded(26); const stone = keep(new THREE.MeshStandardMaterial({ color: '#8d877b', roughness: 0.95, flatShading: true })); const deep = keep(new THREE.MeshBasicMaterial({ color: '#06222e' })); const [x, z] = squarePos(parseSquare(law.well));
+  for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; const m = new THREE.Mesh(boulder(0.11, r), stone); m.position.set(x + Math.cos(a) * 0.38, 0.05, z + Math.sin(a) * 0.38); m.castShadow = m.receiveShadow = true; group.add(m); }
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.33, 28).rotateX(-Math.PI / 2), deep); hole.position.set(x, 0.02, z); group.add(hole); return {};
+}
 // Ba ô bè người chơi đặt lên sông.
 function planks(group, keep) {
   const wood = keep(new THREE.MeshStandardMaterial({ color: '#a8743f', roughness: 0.85 })); const skull = keep(new THREE.MeshStandardMaterial({ color: '#f1ead6', roughness: 0.7 }));
@@ -105,7 +151,7 @@ function ropes(stage, group, keep) {
 // Vòng sáng báo ô: ô mời Linh Cát, quân sắp bị tay áo hút, quân sắp chìm, bốn người đẹp.
 function rings(flat) {
   const pool = Array.from({ length: 8 }, () => flat(0.94, 0.94, RING, { uA: { value: new THREE.Color('#ffd257') } }, 3));
-  return { sync(S) { const at = [...(S.invite >= 0 ? [[S.invite, '#ffd257']] : []), ...(S.top >= 0 ? [[S.top, S.sleeveIn === 1 ? '#ff5a4a' : '#c79bff']] : []), ...(S.wet ?? []).map((s) => [s, '#ff5a4a']), ...(S.statues ?? []).map((s) => [s, '#ff8fd0'])]; pool.forEach((m, i) => { m.visible = i < at.length; if (!m.visible) return; const [x, z] = squarePos(at[i][0]); m.position.set(x, 0.024, z); m.material.uniforms.uA.value.set(at[i][1]); }); } };
+  return { sync(S) { const at = [...(S.invite >= 0 ? [[S.invite, '#ffd257']] : []), ...(S.top >= 0 ? [[S.top, S.sleeveIn === 1 ? '#ff5a4a' : '#c79bff']] : []), ...(S.isles ?? []).map((x) => [x.sq, x.done ? '#6dff9a' : '#7fd0ff']), ...(S.callIn === 0 ? S.called.map((s) => [s, '#ff5a4a']) : []), ...(S.well >= 0 ? [[S.well, '#7fd0ff']] : []), ...(S.wet ?? []).map((s) => [s, '#ff5a4a']), ...(S.statues ?? []).map((s) => [s, '#ff8fd0'])]; pool.forEach((m, i) => { m.visible = i < at.length; if (!m.visible) return; const [x, z] = squarePos(at[i][0]); m.position.set(x, 0.024, z); m.material.uniforms.uA.value.set(at[i][1]); }); } };
 }
 // Bè gỗ dưới chân Vua, vòng báo ô sắp trôi tới (xanh: trôi được, đỏ: bị chặn) và vòng vàng ở bến.
 function raft(stage, group, keep, flat, goal) {
@@ -130,8 +176,8 @@ function mountain(stage, parent, keep) {
   const seal = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.62), keep(new THREE.MeshBasicMaterial({ map: keep(paper()), side: THREE.DoubleSide, transparent: true }))); group.add(seal); let burst = 0;
   const rest = () => { for (const m of rocks) { m.position.copy(m.userData.home); m.rotation.set(m.userData.turn, m.userData.turn * 2, 0); m.scale.setScalar(1); } stone.opacity = moss.opacity = seal.material.opacity = 1; seal.position.set(0, 0.52, 0.47); seal.rotation.set(-0.2, 0, 0); };
   return {
-    sync(state) { if (state.sealed) { burst = 0; rest(); const [x, z] = squarePos(state.monkey); group.position.set(x, 0, z); } if (group.visible !== state.sealed) stage.shadowDirty = true; group.visible = state.sealed; },
-    play(e) { if (e.t !== 'free') return; rest(); burst = BURST; group.visible = true; stage.rig.shake?.(0.8); },
+    sync(state) { if (state.sealed) { burst = 0; rest(); seal.visible = !state.peaks; rocks.forEach((m, i) => { m.visible = !state.peaks || i % 3 < state.peaks; }); const [x, z] = squarePos(state.monkey); group.position.set(x, 0, z); } if (group.visible !== state.sealed) stage.shadowDirty = true; group.visible = state.sealed; },
+    play(e) { if (e.t !== 'free') return; rest(); for (const m of rocks) m.visible = true; burst = BURST; group.visible = true; stage.rig.shake?.(0.8); },
     update(dt, time) {
       if (!group.visible) return; if (burst <= 0) { seal.rotation.z = Math.sin(time * 1.7) * 0.05; return; }
       burst -= dt; const t = BURST - Math.max(0, burst); const fade = Math.max(0, 1 - t / BURST);

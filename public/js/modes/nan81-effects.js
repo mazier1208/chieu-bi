@@ -1,15 +1,20 @@
-// Biến cố của 81 nạn từ chương 2: lửa, gió, bùn nước, bè, tay áo càn khôn... Mỗi luật là một mục trong EFFECTS:
+// Biến cố của 81 nạn từ chương 2: lửa, gió, bùn nước, bè, tay áo càn khôn, ba đảo, ba ngọn núi, hồ lô... Mỗi luật là một mục trong EFFECTS:
 // ban: nước nào bị cấm; after: việc xảy ra sau mỗi lượt. Việc đổi quân trên bàn đi qua p.cut, p.add, p.slide để hoãn lại được.
 // Không biến cố nào được để Vua của bên vừa đi bị chiếu: gặp thì bỏ qua hoặc đợi lượt sau.
-import { WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, KING, makePiece, parseSquare } from '../chess/core.js';
+import { WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, makePiece, parseSquare } from '../chess/core.js';
 
 export const NONE = 127; // không có quân
 export const near = (a, b) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 4) - (b >> 4)));
 // Các ô nhớ riêng của biến cố, chụp lại sau mỗi lượt.
-export const X = { LIVES: 0, MASK: 1, JOIN: 2, UNTIL: 3, RAFT: 4, OUT: 7, DUE: 8, STATUES: 9, STUCK: 10, SUNK: 12, SIZE: 13 };
+export const X = { LIVES: 0, MASK: 1, JOIN: 2, UNTIL: 3, RAFT: 4, OUT: 7, DUE: 8, STATUES: 9, STUCK: 10, SUNK: 12, PEAKS: 13, SEEN: 14, CARRY: 15, TWIN: 16, STRUCK: 17, SIZE: 18 };
 // Mã việc trong sổ ghi, đổi thành sự kiện cho giao diện ở modes/nan81.js.
-export const OP = { BURN: 1, BLOW: 2, SINK: 3, SUCK: 4, BACK: 5, RESPAWN: 6, LEAVE: 7, JOIN: 8 };
-export const FIRE = 3; export const GUST = 3; export const SLEEVE = 4; export const LOCK = 6;
+export const OP = { BURN: 1, BLOW: 2, SINK: 3, SUCK: 4, BACK: 5, RESPAWN: 6, LEAVE: 7, JOIN: 8, HOME: 9 };
+export const FIRE = 3; export const GUST = 3; export const SLEEVE = 4; export const LOCK = 6; export const CHANT = 4; export const CALL = 3; export const AWAY = 8;
+export const CALLS = [ROOK, KNIGHT, BISHOP, QUEEN]; // thứ tự hồ lô gọi tên
+// Loại quân bị gọi ở nước thứ n của Trắng, 0 là không gọi.
+export const callAt = (n) => (n > 0 && n % CALL === 0 ? CALLS[(n / CALL - 1) % CALLS.length] : 0);
+// Ngộ Không đang bị niệm chú: không đi, không ngắm ô nào.
+export const chanted = (p) => p.ex[X.UNTIL] > p.turnNo && Boolean(p.law.bones || p.law.twins);
 const BY_FILE = [0, 1, 2, 3, 4, 5, 6, 7];
 const all = (p, side) => Array.from(p.list.subarray(side << 5, (side << 5) + p.count[side])).sort((a, b) => a - b);
 
@@ -94,5 +99,45 @@ export const EFFECTS = {
         ex[X.OUT] = v | (s === p.monkey ? 16 : 0); ex[X.DUE] = ((n + 3) << 3) | (s & 7); if (s === p.monkey) p.monkey = NONE; return;
       }
     },
+  },
+  // Ba đảo tiên: ghi lại đảo Ngộ Không đã ghé.
+  isles: { after(p, m) { const i = p.law.isles.findIndex((s) => parseSquare(s) === p.monkey); if (m.side === WHITE && i >= 0) p.ex[X.SEEN] |= 1 << i; } },
+  // Bạch Cốt Tinh: mỗi lần bị diệt lại hiện hình khác ở hàng 8, tính từ cột h. Ngộ Không tự tay ăn thì bị niệm chú 2 nước.
+  bones: {
+    after(p, m) {
+      if (m.side !== WHITE || p.marks[0] !== NONE || !p.ex[X.LIVES]) return; p.ex[X.LIVES]--; if (m.to === p.monkey) p.ex[X.UNTIL] = p.turnNo + CHANT; if (!p.ex[X.LIVES]) return;
+      const v = makePiece(BLACK, p.ex[X.LIVES] === 2 ? KNIGHT : QUEEN); for (let s = 0x77; s >= 0x70; s--) if (!p.board[s]) { p.add(OP.RESPAWN, s, v); if (p.safe()) { p.marks[0] = s; return; } p.undoOp(); }
+    },
+  },
+  // Đường Tăng ngồi trong cũi, 8 nước sau Ngộ Không về ở d1, kẹt thì ô trống gần đó.
+  cage: {
+    after(p, m) {
+      if (m.side !== BLACK || p.ex[X.JOIN] || p.turnNo >> 1 < AWAY) return;
+      for (const s of [3, 2, 1, 5, 6, 0, 7]) if (!p.board[s]) { p.add(OP.HOME, s, makePiece(WHITE, QUEEN)); if (p.safe()) { p.monkey = s; p.ex[X.JOIN] = 1; return; } p.undoOp(); }
+    },
+  },
+  // Ba ngọn núi đè Ngộ Không sau nước 2. Mỗi Tốt Trắng lên hàng 5 thì dời một ngọn.
+  peaks: {
+    after(p, m) {
+      if (m.side === BLACK) { if (p.turnNo === 4 && p.monkey !== NONE) p.sealed = true; return; }
+      if (p.ex[X.PEAKS] && m.to >> 4 === 4 && p.board[m.to] === makePiece(WHITE, PAWN)) p.ex[X.PEAKS]--; if (!p.ex[X.PEAKS]) p.sealed = false;
+    },
+  },
+  // Hồ lô: nước thứ 3, 6, 9... gọi tên một loại quân, ai đi đúng loại đó thì quân ấy bị hút mất.
+  gourd: {
+    after(p, m) {
+      if (m.side !== WHITE || (p.board[m.to] & 7) !== callAt((p.turnNo + 1) >> 1)) return;
+      p.cut(OP.SUCK, m.to); if (!p.safe()) { p.undoOp(); return; } if (p.monkey === m.to) p.monkey = NONE;
+    },
+  },
+  // Giếng: Bát Giới dừng ở đó thì cõng vua Ô Kê, từ đó đi tối đa 2 ô và không ăn quân.
+  well: {
+    ban: (p, m) => m.white && p.ex[X.CARRY] === 1 && m.from === p.marks[0] && (Boolean(m.cap) || near(m.from, m.to) > 2),
+    after(p, m) { if (m.side === WHITE && p.marks[0] === parseSquare(p.law.well)) p.ex[X.CARRY] = 1; },
+  },
+  // Hai Đường Tăng: chưa rõ thật giả thì cả hai đứng im và Ngộ Không không dám đánh. Thầy thật bị chiếu thì lộ ngay.
+  twins: {
+    ban: (p, m) => p.ex[X.TWIN] === 1 && (m.white ? m.type === KING || (m.from === p.monkey && m.cap && m.to === p.marks[0]) : m.from === p.marks[0]),
+    after(p, m) { if (p.ex[X.TWIN] && (p.marks[0] === NONE || (m.side === BLACK && p.inCheck()))) p.ex[X.TWIN] = 0; },
   },
 };

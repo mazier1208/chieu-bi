@@ -34,6 +34,14 @@ export const REASONS = {
   few: 'Không còn đủ 3 quân để qua sông',
   friend: 'Lỡ ăn mất Sa Tăng',
   uninvited: 'Mất Ngộ Không nên không mời được Linh Cát',
+  healed: 'Cứu sống cây nhân sâm',
+  withered: 'Mất Ngộ Không, cây không cứu được',
+  delivered: 'Lá thư đã tới nước Bảo Tượng',
+  unsent: 'Mất Tốt mang thư',
+  captives: 'Bắt được cả Kim Giác và Ngân Giác',
+  rescued: 'Cứu được vua nước Ô Kê',
+  drowned: 'Mất Bát Giới, không ai cõng được nhà vua',
+  mistaken: 'Đánh nhầm Đường Tăng thật',
 };
 
 const isLightSquare = (s) => ((fileOf(s) + rankOf(s)) & 1) === 1;

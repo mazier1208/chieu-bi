@@ -15,9 +15,9 @@ const events = (g) => g.history.at(-1).events.map((e) => e.t);
 
 test('đủ 9 chương, 81 màn, và màn nào chơi được thì có đủ dữ liệu', () => {
   assert.equal(modeOf('nan81').name, '81 nạn'); assert.equal(CHAPTERS.length, 9); assert.ok(CHAPTERS.every((c) => c.levels.length === 9 && new Set(c.levels).size === 9));
-  assert.deepEqual(PLAYABLE, Array.from({ length: 18 }, (_, i) => i + 1)); assert.equal(nameOf(1), 'Kim Thiền bị đày'); assert.equal(nameOf(8), 'Núi Lưỡng Giới');
-  for (const id of PLAYABLE) { const L = LEVELS[id]; for (const k of ['fen', 'ai', 'goal', 'task', 'story', 'quote', 'by', 'rule', 'third', 'foe']) assert.ok(L[k], `${id} ${k}`); const g = nan(id); assert.equal(g.fen(), L.fen); assert.equal(g.turn, WHITE); assert.ok(!g.inCheck()); assert.equal(g.state().names.length, Object.keys(L.names ?? {}).length); for (const x of g.state().names) assert.ok(g.pieceAt(x.sq), `${id} ${x.name}`); }
-  assert.throws(() => nan(19), /Chưa có màn 19/);
+  assert.deepEqual(PLAYABLE, Array.from({ length: 27 }, (_, i) => i + 1)); assert.equal(nameOf(1), 'Kim Thiền bị đày'); assert.equal(nameOf(8), 'Núi Lưỡng Giới');
+  for (const id of PLAYABLE) { const L = LEVELS[id]; for (const k of ['fen', 'ai', 'goal', 'task', 'story', 'quote', 'by', 'rule', 'third', 'foe']) assert.ok(L[k], `${id} ${k}`); const g = nan(id); assert.ok((L.fens ?? [L.fen]).includes(g.fen())); assert.equal(g.turn, WHITE); assert.ok(!g.inCheck()); assert.equal(g.state().names.length, Object.keys(L.names ?? {}).length); for (const x of g.state().names) assert.ok(g.pieceAt(x.sq), `${id} ${x.name}`); }
+  assert.throws(() => nan(28), /Chưa có màn 28/);
 });
 
 test('màn 1: Vua Trắng về hàng 1 thì thắng, đủ 3 sao khi đi nhanh và không hoãn', () => {
