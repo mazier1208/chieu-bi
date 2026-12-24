@@ -1,6 +1,7 @@
 // Máy đánh cho chế độ đặc biệt: dùng lại bộ tìm kiếm của cờ thường, thêm cách nhìn điểm, trạm và năng lực.
 import { Engine, MATE } from './engine.js';
 import { WHITE, BLACK, KING } from '../chess/core.js';
+import { NONE, X, fireStage, isStuck, near, onRaft, statueAt } from '../modes/nan81-effects.js';
 import { CLUSTERS, RULES } from '../modes/sieuanhhung.js';
 
 const { period } = RULES;
@@ -66,12 +67,13 @@ class JourneyEngine extends ModeEngine {
   rankMoves(pos, depth, quiet) { pos.lean = true; try { return super.rankMoves(pos, depth, quiet); } finally { pos.lean = false; } }
 }
 
+const VALUE = [0, 90, 300, 310, 480, 900, 0];
 // 81 nạn: nhìn theo mục tiêu của màn. Đường tới đích đo bằng số bước thật, tránh các ô Đen đang ngắm.
 class TrialEngine extends ModeEngine {
   constructor() { super(); this.seen = new Uint8Array(128); this.queue = new Uint8Array(64); }
   road(pos, rank) {
     const { board } = pos; const { seen, queue } = this; const k = pos.king[WHITE]; seen.fill(0); seen[k] = 1; queue[0] = k; let end = 1;
-    for (let i = 0; i < end; i++) { const s = queue[i]; if (s >> 4 === rank) return seen[s] - 1; for (const d of LINES) { const t = s + d; if (t & 0x88 || seen[t] || (board[t] && board[t] >> 3 === WHITE) || pos.attacked(t, BLACK)) continue; seen[t] = seen[s] + 1; queue[end++] = t; } }
+    for (let i = 0; i < end; i++) { const s = queue[i]; if (s >> 4 === rank) return seen[s] - 1; for (const d of LINES) { const t = s + d; if (t & 0x88 || seen[t] || (board[t] && board[t] >> 3 === WHITE) || pos.attacked(t, BLACK) || (pos.statues.length && statueAt(pos, t)) || (pos.law.friend && !pos.magic && pos.law.river.includes(t >> 4) && !onRaft(pos, t))) continue; seen[t] = seen[s] + 1; queue[end++] = t; } }
     return 14;
   }
   // Điểm khi màn đã ngã ngũ, nhìn từ bên tới lượt.
@@ -82,8 +84,23 @@ class TrialEngine extends ModeEngine {
     if (goal.type === 'drift') { v -= (goal.at - k) * 70; for (let s = k + 1; s <= goal.at; s++) if (board[s] || pos.attacked(s, BLACK)) v -= s === k + 1 ? 45 : 14; }
     // Càng ít ô nước an toàn thì Bạch Long càng dễ bị bắt.
     if (law.dive) { const s = pos.marks[0]; for (const d of [0, 14, 18, -14, -18]) { const t = s + d; if (!(t & 0x88) && law.river.includes(t >> 4) && (!d || !board[t]) && !pos.attacked(t, WHITE)) v -= 45; } }
+    if (pos.laws.length || law.robe) v += this.trouble(pos, k);
     if (pos.sealed) { const q = pos.monkey; v -= 480 + 40 * Math.max(Math.abs((k & 7) - (q & 7)), Math.abs((k >> 4) - (q >> 4))); }
     return super.evaluate(pos) + (pos.side === WHITE ? v : -v);
+  }
+  // Điểm riêng của các biến cố chương 2, dương là lợi cho Trắng.
+  trouble(pos, k) {
+    const { law, ex, board } = pos; const { goal } = pos.level; let v = 0;
+    // Lửa sắp tới: Vua nào còn xa cột d, e thì càng nguy.
+    if (law.fire) { const n = pos.turnNo >> 1; const edge = (s) => { const f = Math.min(s & 7, 7 - (s & 7)); return f >= 3 ? 0 : Math.max(0, 5 - ((f + 1) * 3 - n)) * 45; }; v += edge(pos.king[BLACK]) - edge(k); if (fireStage(n) < 3) for (let i = 0; i < pos.count[BLACK]; i++) if (Math.min(pos.list[32 + i] & 7, 7 - (pos.list[32 + i] & 7)) < 3) v += 8; }
+    if (law.robe) { const s = pos.marks[0]; v += s !== NONE && board[s] >> 3 === WHITE ? 420 - near(s, k) * 45 : 0; }
+    if (law.lives) v += (2 - ex[X.LIVES]) * 420 + (ex[X.MASK] ? 60 : 0);
+    if (law.invite) { if (ex[X.UNTIL]) v += 350; else if (pos.monkey !== NONE) v -= pos.attackersOf(0x47, WHITE).includes(pos.monkey) ? 60 : 160; }
+    if (law.weak) { const far = []; for (let i = 0; i < pos.count[WHITE]; i++) far.push(Math.max(0, goal.rank - (pos.list[i] >> 4))); far.sort((a, b) => a - b); v -= (far[0] + far[1] + (far[2] ?? 6)) * 85; if (law.weak.includes(k >> 4)) v -= 40; }
+    if (law.friend) v += ex[X.JOIN] ? 300 : 0;
+    if (law.statues) for (let i = 0; i < pos.count[WHITE]; i++) if (isStuck(pos, pos.list[i])) v -= VALUE[board[pos.list[i]] & 7];
+    if (law.sleeve && ex[X.OUT]) v += VALUE[ex[X.OUT] & 7] - 60;
+    return v;
   }
   quiesce(pos, alpha, beta, ply) { return this.verdict(pos, ply) || super.quiesce(pos, alpha, beta, ply); }
   search(pos, depth, alpha, beta, ply, allowNull) { return (ply && this.verdict(pos, ply)) || super.search(pos, depth, alpha, beta, ply, allowNull); }

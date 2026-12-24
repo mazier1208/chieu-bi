@@ -26,6 +26,14 @@ export const REASONS = {
   held: 'Cầm cự đủ nước',
   caught: 'Bắt đúng kẻ cần bắt',
   wronged: 'Ăn nhầm cả hai người vô tội',
+  brought: 'Đã lấy lại cà sa',
+  crossed: 'Đủ quân qua sông',
+  scorched: 'Vua Đen bị lửa thiêu',
+  burnt: 'Đường Tăng bị lửa bén tới',
+  sunk: 'Đường Tăng bị chìm',
+  few: 'Không còn đủ 3 quân để qua sông',
+  friend: 'Lỡ ăn mất Sa Tăng',
+  uninvited: 'Mất Ngộ Không nên không mời được Linh Cát',
 };
 
 const isLightSquare = (s) => ((fileOf(s) + rankOf(s)) & 1) === 1;

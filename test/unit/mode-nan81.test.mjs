@@ -10,14 +10,14 @@ import { WHITE, BLACK, KING, QUEEN, squareName, parseSquare } from '../../public
 const nan = (level, fen, secret) => createGame('nan81', fen, { level, secret });
 const play = (g, list) => { for (const u of list.split(' ')) assert.ok(g.move(u), `không đi được ${u} ở ${g.fen()}`); return g; };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const snap = (g) => JSON.stringify([g.fen(), g.pos.repetitionKey(), g.pos.lo, g.pos.hi, g.pos.monkey, g.pos.due, g.pos.used, g.pos.pack(), g.state().names, g.pos.half, g.pos.count, g.moves().map((m) => m.uci).sort()]);
+const snap = (g) => JSON.stringify([g.fen(), g.pos.repetitionKey(), g.pos.lo, g.pos.hi, g.pos.monkey, g.pos.due, g.pos.used, g.pos.pack(), [...g.pos.ex], g.pos.log.length, g.state().names, g.pos.half, g.pos.count, g.moves().map((m) => m.uci).sort()]);
 const events = (g) => g.history.at(-1).events.map((e) => e.t);
 
 test('đủ 9 chương, 81 màn, và màn nào chơi được thì có đủ dữ liệu', () => {
   assert.equal(modeOf('nan81').name, '81 nạn'); assert.equal(CHAPTERS.length, 9); assert.ok(CHAPTERS.every((c) => c.levels.length === 9 && new Set(c.levels).size === 9));
-  assert.deepEqual(PLAYABLE, [1, 2, 3, 4, 5, 6, 7, 8, 9]); assert.equal(nameOf(1), 'Kim Thiền bị đày'); assert.equal(nameOf(8), 'Núi Lưỡng Giới');
+  assert.deepEqual(PLAYABLE, Array.from({ length: 18 }, (_, i) => i + 1)); assert.equal(nameOf(1), 'Kim Thiền bị đày'); assert.equal(nameOf(8), 'Núi Lưỡng Giới');
   for (const id of PLAYABLE) { const L = LEVELS[id]; for (const k of ['fen', 'ai', 'goal', 'task', 'story', 'quote', 'by', 'rule', 'third', 'foe']) assert.ok(L[k], `${id} ${k}`); const g = nan(id); assert.equal(g.fen(), L.fen); assert.equal(g.turn, WHITE); assert.ok(!g.inCheck()); assert.equal(g.state().names.length, Object.keys(L.names ?? {}).length); for (const x of g.state().names) assert.ok(g.pieceAt(x.sq), `${id} ${x.name}`); }
-  assert.throws(() => nan(10), /Chưa có màn 10/);
+  assert.throws(() => nan(19), /Chưa có màn 19/);
 });
 
 test('màn 1: Vua Trắng về hàng 1 thì thắng, đủ 3 sao khi đi nhanh và không hoãn', () => {
@@ -112,7 +112,7 @@ test('màn 9: Bạch Long chỉ bơi trong sông, nước chẵn lặn không ai
 test('đi ngẫu nhiên rồi lùi hết thì thế cờ, khóa băm và nước hợp lệ y như cũ; PGN đọc lại được', () => {
   const r = mulberry(81);
   for (const id of PLAYABLE) for (let k = 0; k < 25; k++) {
-    const g = nan(id); const log = [snap(g)]; while (!g.ended && log.length < 50) { const l = g.moves(); g.move(l[Math.floor(r() * l.length)].uci); log.push(snap(g)); }
+    const g = nan(id); const log = [snap(g)]; while (!g.ended && log.length < 50) { const l = g.moves(); g.move(l[Math.floor(r() * l.length)].uci); assert.ok(g.ended || !g.pos.attacked(g.pos.king[g.turn ^ 1], g.turn), `màn ${id}: biến cố để Vua vừa đi bị chiếu`); log.push(snap(g)); }
     const again = createGame('nan81', g.startFen, modeOf('nan81').startFrom(Object.fromEntries([...g.pgn().matchAll(/\[(\w+) "([^"]*)"\]/g)].map((x) => [x[1], x[2]])))); for (const s of parsePgnMoves(g.pgn())) assert.ok(again.move(s), s); assert.equal(snap(again), log.at(-1));
     log.pop(); while (g.history.length) { g.undo(); assert.equal(snap(g), log.pop()); }
   }

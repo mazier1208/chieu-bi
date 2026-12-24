@@ -1,5 +1,5 @@
 // Vật trên bàn của chế độ 81 nạn: hào quang và cổng đích mượn của Thỉnh Kinh, thêm nhãn tên và vật riêng của từng màn
-// (núi đá và lá bùa, sông, bè, vành đá, ranh giới).
+// (núi đá và lá bùa, sông, bè, vành đá, ranh giới, lửa, dây trói, tay áo).
 import * as THREE from '../../../vendor/three.js';
 import { globalUniforms } from '../piece-material.js';
 import { squarePos } from '../pieces.js';
@@ -12,11 +12,15 @@ const ROCKS = [[-0.36, -0.22, 0.3, 0.34], [0.36, -0.2, 0.31, 0.36], [0, -0.36, 0
 const PLAIN = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 const NOISE = 'float hs(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + 1.), f.x), f.y); }';
 // Mặt sông chảy sang phải, hai mép có bọt.
-const WATER = `varying vec2 vU; uniform float uTime, uRows, uDim; ${NOISE} void main(){ vec2 p = vec2(vU.x * 8. - uTime * .55, vU.y * uRows); float a = ns(p * vec2(1.6, 4.) + ns(p * 3. + uTime * .3) * 1.4); float b = ns(p * vec2(3.4, 9.) - vec2(uTime * .5, 0.));
-  float line = smoothstep(.62, .78, a * .6 + b * .5); float e = min(vU.y, 1. - vU.y) * uRows; float foam = smoothstep(.1 + .06 * b, .02, e); vec3 col = mix(vec3(.02, .2, .36), vec3(.07, .46, .62), a) + line * .35 + foam * .5;
+const WATER = `varying vec2 vU; uniform float uTime, uRows, uDim, uMud; ${NOISE} void main(){ vec2 p = vec2(vU.x * 8. - uTime * .55, vU.y * uRows); float a = ns(p * vec2(1.6, 4.) + ns(p * 3. + uTime * .3) * 1.4); float b = ns(p * vec2(3.4, 9.) - vec2(uTime * .5, 0.));
+  float line = smoothstep(.62, .78, a * .6 + b * .5); float e = min(vU.y, 1. - vU.y) * uRows; float foam = smoothstep(.1 + .06 * b, .02, e); vec3 col = mix(vec3(.02, .2, .36), vec3(.07, .46, .62), a) + line * .35 + foam * .5; col = mix(col, mix(vec3(.16, .11, .05), vec3(.52, .4, .2), a) + line * .16 + foam * .3, uMud);
   vec2 c = abs(fract(vec2(vU.x * 8., vU.y * uRows)) - .5); float grid = smoothstep(.47, .5, max(c.x, c.y)); gl_FragColor = vec4(col + grid * .12, (.8 + foam * .15) * uDim); }`;
 const RING = 'varying vec2 vU; uniform float uTime, uDim; uniform vec3 uA; void main(){ vec2 c = vU * 2. - 1.; float r = length(c); float w = fwidth(r) * 1.3; float o = smoothstep(.72 - w, .72, r) * (1. - smoothstep(.86, .86 + w, r)); gl_FragColor = vec4(uA * 1.3, clamp(o + (1. - smoothstep(0., .8, r)) * (.2 + .2 * sin(uTime * 4.)), 0., 1.) * uDim); }';
 const LINE = 'varying vec2 vU; uniform float uTime, uDim; void main(){ float d = abs(vU.y - .5) * 2.; float run = .7 + .3 * sin(vU.x * 60. - uTime * 3.); gl_FragColor = vec4(1., .42, .2, pow(1. - d, 1.6) * run * uDim); }';
+
+// Ngọn lửa đứng và nền than hồng của một ô đang cháy; ô sắp cháy chỉ có nền.
+const FLAME = `varying vec2 vU; uniform float uTime, uDim; ${NOISE} void main(){ float x = vU.x * 2. - 1.; float n = ns(vec2(vU.x * 4., vU.y * 3. - uTime * 2.6)) * .6 + ns(vec2(vU.x * 9., vU.y * 6. - uTime * 4.)) * .4; float body = 1. - smoothstep(.25, 1., abs(x) + vU.y * .75 + (n - .5) * .9); vec3 col = mix(vec3(1.3, .22, .03), vec3(1.5, 1.1, .35), smoothstep(.2, .9, body)); gl_FragColor = vec4(col, body * smoothstep(0., .08, vU.y) * uDim); }`;
+const EMBER = `varying vec2 vU; uniform float uTime, uDim, uHot; ${NOISE} void main(){ float n = ns(vU * 5. + vec2(uTime * .2, -uTime * .5)); vec2 c = abs(vU - .5); float e = 1. - smoothstep(.42, .5, max(c.x, c.y)); float a = uHot > .5 ? .5 + .45 * n : (.1 + .22 * n) * (.65 + .35 * sin(uTime * 4.)); gl_FragColor = vec4(mix(vec3(.55, .07, .01), vec3(1.2, .5, .08), n), a * e * uDim); }`;
 
 // Đá méo ngẫu nhiên nhưng luôn giống nhau với cùng hạt giống.
 function boulder(s, r) {
@@ -40,17 +44,25 @@ const FACES = { hidden: ['?', { bg: 'rgba(70, 20, 90, .9)', line: '#d9a0ff' }], 
 export function create(stage, { active = () => false, level } = {}) {
   const { law, goal } = level; const base = journey.create(stage, { active, dest: goal.type === 'rank' ? goal.rank : null }); const group = new THREE.Group(); stage.root.add(group);
   const dim = { value: 1 }; const { uTime } = globalUniforms; const parts = []; let S = null; let time = 0; const own = []; const keep = (x) => { own.push(x); return x; };
+  const cut = (geo, fragmentShader, extra = {}, order = 2) => { const m = new THREE.Mesh(geo, keep(new THREE.ShaderMaterial({ uniforms: { uTime, uDim: dim, ...extra }, vertexShader: PLAIN, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide }))); m.renderOrder = order; group.add(m); return m; };
   const flat = (w, d, fragmentShader, extra = {}, order = 2) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), keep(new THREE.ShaderMaterial({ uniforms: { uTime, uDim: dim, ...extra }, vertexShader: PLAIN, fragmentShader, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))); m.renderOrder = order; group.add(m); return m; };
-  if (law.river) { const n = law.river.length; const m = flat(8, n, WATER, { uRows: { value: n } }, 1); m.position.set(0, 0.012, 3.5 - (law.river[0] + law.river[n - 1]) / 2); }
+  const wet = law.river ?? law.weak; if (wet) { const n = wet.length; const m = flat(8, n, WATER, { uRows: { value: n }, uMud: { value: law.weak ? 1 : 0 } }, 1); m.position.set(0, 0.012, 3.5 - (wet[0] + wet[n - 1]) / 2); }
   if (law.border !== undefined) flat(8, 0.22, LINE).position.set(0, 0.02, 3 - law.border);
   if (law.pit) parts.push(rim(group, keep));
   if (law.drift) parts.push(raft(stage, group, keep, flat, goal));
   if (law.dive) parts.push(diver(stage));
   if (law.sealed) parts.push(mountain(stage, group, keep));
+  if (law.fire) parts.push(blaze(group, keep, cut, flat));
+  if (law.friend) parts.push(planks(group, keep));
+  if (law.statues) parts.push(ropes(stage, group, keep));
+  if (law.invite || law.sleeve || law.weak || law.statues) parts.push(rings(flat));
   // Nhãn tên: tạo lại khi danh sách đổi, rồi bám theo quân đang đứng ở ô đó.
   let tags = []; let shown = ''; const drop = () => { for (const t of tags) { t.el.removeFromParent(); t.el.material.map.dispose(); t.el.material.dispose(); } tags = []; };
   const retag = () => {
-    const list = [...S.names.map((x) => ({ sq: x.sq, text: x.name })), ...S.suspects.filter((x) => x.sq >= 0).map((x) => ({ sq: x.sq, text: FACES[x.face][0], look: FACES[x.face][1] }))]; const key = JSON.stringify(list); if (key === shown && tags.every((t) => stage.pieces.includes(t.p))) return; shown = key; drop();
+    // Chữ thêm vào nhãn: vật đang mang, lớp cải trang, số mạng, dây trói.
+    const own = new Map(S.names.map((x) => [x.sq, x.name])); const plus = (sq, text) => { if (sq >= 0 && sq < 120) own.set(sq, own.has(sq) ? `${own.get(sq)} · ${text}` : text); };
+    if (S.robe !== undefined) plus(S.robe, 'Cà sa'); if (S.masked) plus(S.monkey, 'Thúy Lan'); if (S.lives) plus(S.target, `${S.lives} mạng`); if (S.lock) plus(S.target, 'đứng im'); for (const s of S.stuck ?? []) plus(s, 'bị trói');
+    const list = [...[...own].map(([sq, text]) => ({ sq, text, look: sq === S.robe ? { bg: 'rgba(130, 18, 18, .94)', line: '#ffd257' } : undefined })), ...S.suspects.filter((x) => x.sq >= 0).map((x) => ({ sq: x.sq, text: FACES[x.face][0], look: FACES[x.face][1] }))]; const key = JSON.stringify(list); if (key === shown && tags.every((t) => stage.pieces.includes(t.p))) return; shown = key; drop();
     for (const x of list) { const p = stage.pieceAt(x.sq); if (!p) continue; const el = tag(x.text, x.look); group.add(el); tags.push({ el, p }); }
   };
   const api = {
@@ -72,6 +84,28 @@ function rim(group, keep) {
   for (let s = 0; s < 120; s++) { if (s & 0x88) continue; const f = s & 7; const k = s >> 4; if (f > 0 && f < 7 && k > 0 && k < 7) continue; const [x, z] = squarePos(s); const tall = k === 7 ? 1.5 : k === 0 ? 0.55 : 0.95;
     for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(boulder(0.26 + r() * 0.13, r), mats[Math.floor(r() * 3)]); m.position.set(x + (r() - 0.5) * 0.5, 0.06 + r() * 0.12, z + (r() - 0.5) * 0.5); m.scale.y = tall * (0.8 + r() * 0.5); m.rotation.y = r() * 6; m.castShadow = m.receiveShadow = true; group.add(m); } }
   return {};
+}
+// Lửa: 48 ô ở ba cột mỗi mép, ô nào cháy thì hiện, ô sắp cháy thì ửng đỏ.
+function blaze(group, keep, cut, flat) {
+  const cells = []; for (let s = 0; s < 120; s++) { const f = s & 7; if (s & 0x88 || Math.min(f, 7 - f) > 2) continue; const [x, z] = squarePos(s); const floor = flat(1, 1, EMBER, { uHot: { value: 0 } }, 2); floor.position.set(x, 0.016, z);
+    const up = [0.6, 2.2].map((r, i) => { const m = cut(new THREE.PlaneGeometry(0.92, 0.95).translate(0, 0.47, 0), FLAME, {}, 8); m.position.set(x + (i ? 0.14 : -0.12), 0.01, z + (i ? -0.12 : 0.14)); m.rotation.y = r + s; return m; }); cells.push({ s, floor, up }); }
+  return { sync(S) { const hot = new Set(S.fire); const soon = new Set(S.fireNext); for (const c of cells) { const on = hot.has(c.s); c.floor.visible = on || soon.has(c.s); c.floor.material.uniforms.uHot.value = on ? 1 : 0; for (const m of c.up) m.visible = on; } } };
+}
+// Ba ô bè người chơi đặt lên sông.
+function planks(group, keep) {
+  const wood = keep(new THREE.MeshStandardMaterial({ color: '#a8743f', roughness: 0.85 })); const skull = keep(new THREE.MeshStandardMaterial({ color: '#f1ead6', roughness: 0.7 }));
+  const beds = [0, 1, 2].map(() => { const g = new THREE.Group(); for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.05, 0.135), wood); m.position.set(0, 0.03, -0.4 + i * 0.16); m.receiveShadow = true; g.add(m); } for (const x of [-0.4, 0.4]) for (const z of [-0.4, 0.4]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), skull); m.position.set(x, 0.08, z); g.add(m); } g.visible = false; group.add(g); return g; });
+  return { sync(S) { beds.forEach((g, i) => { g.visible = i < S.rafts.length; if (g.visible) { const [x, z] = squarePos(S.rafts[i]); g.position.set(x, 0.01, z); } }); } };
+}
+// Dây trói quanh quân đã sa bẫy.
+function ropes(stage, group, keep) {
+  const mat = keep(new THREE.MeshStandardMaterial({ color: '#e0b36a', roughness: 0.8 })); const pool = Array.from({ length: 8 }, () => { const g = new THREE.Group(); [0.3, 0.42, 0.54].forEach((y, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.31 - i * 0.02, 0.028, 8, 28).rotateX(Math.PI / 2 + (i - 1) * 0.16), mat); m.position.y = y; m.castShadow = true; g.add(m); }); g.visible = false; group.add(g); return g; }); let S = null;
+  return { sync(s) { S = s; }, update() { pool.forEach((g, i) => { const p = i < (S?.stuck.length ?? 0) && stage.pieceAt(S.stuck[i]); g.visible = Boolean(p); if (p) g.position.copy(p.group.position); }); } };
+}
+// Vòng sáng báo ô: ô mời Linh Cát, quân sắp bị tay áo hút, quân sắp chìm, bốn người đẹp.
+function rings(flat) {
+  const pool = Array.from({ length: 8 }, () => flat(0.94, 0.94, RING, { uA: { value: new THREE.Color('#ffd257') } }, 3));
+  return { sync(S) { const at = [...(S.invite >= 0 ? [[S.invite, '#ffd257']] : []), ...(S.top >= 0 ? [[S.top, S.sleeveIn === 1 ? '#ff5a4a' : '#c79bff']] : []), ...(S.wet ?? []).map((s) => [s, '#ff5a4a']), ...(S.statues ?? []).map((s) => [s, '#ff8fd0'])]; pool.forEach((m, i) => { m.visible = i < at.length; if (!m.visible) return; const [x, z] = squarePos(at[i][0]); m.position.set(x, 0.024, z); m.material.uniforms.uA.value.set(at[i][1]); }); } };
 }
 // Bè gỗ dưới chân Vua, vòng báo ô sắp trôi tới (xanh: trôi được, đỏ: bị chặn) và vòng vàng ở bến.
 function raft(stage, group, keep, flat, goal) {

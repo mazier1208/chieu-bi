@@ -4,7 +4,7 @@ import { settings, change, load, save, profile } from '../store.js';
 import { Match } from '../match.js';
 import { REASONS } from '../../chess/game.js';
 import { MODES } from '../../modes/index.js';
-import { CHAPTERS, LEVELS, PLAYABLE, TOTAL, nameOf } from '../../modes/nan81-data.js';
+import { CHAPTERS, LEVELS, PLAYABLE, TOTAL, chapterOf, nameOf } from '../../modes/nan81-data.js';
 import { taleDialog, wishList, starRow } from '../modehud-nan81.js';
 import { hud, boardKeys } from './play.js';
 
@@ -25,8 +25,9 @@ function map(app) {
   const row = (id) => h('button', { type: 'button', disabled: !open(id), onclick: () => go(id) }, h('span.no', {}, id), h('span', {}, h('b', {}, nameOf(id)), h('small', {}, LEVELS[id].task)), open(id) ? starRow(s[id]?.stars) : icon('lock', 20));
   const cell = (id) => (LEVELS[id] ? h('button.num', { type: 'button', disabled: !open(id), class: s[id] ? 'ok' : '', 'aria-label': `Màn ${id}: ${nameOf(id)}`, title: nameOf(id), onclick: () => go(id) }, id) : h('span.num', { title: `${nameOf(id)} (chưa làm)` }, id));
   return { title: '81 nạn', cls: 'half', back: 'mode', body: [h('p', {}, 'Theo chân thầy trò Đường Tăng qua 81 nạn. Mỗi màn là một thế cờ ngắn với một luật lạ, bạn luôn cầm Trắng.'),
-    h('section.f', {}, h('b.lb', {}, `Chương 1: ${CHAPTERS[0].name}`), h('.lvls', {}, PLAYABLE.map(row)), h('p.note', {}, `Bạn đang có ${total} trên ${PLAYABLE.length * 3} sao. Đã làm ${PLAYABLE.length} trên ${TOTAL} màn.`), toggle({ label: 'Mở hết để chơi thử', note: 'Vào thẳng màn nào cũng được', value: load(FREE, false), onchange: (v) => { save(FREE, v); app.open(app.path); } })),
-    CHAPTERS.map((c, k) => k > 0 && h('section.f.chap', {}, h('b.lb', {}, `Chương ${k + 1}: ${c.name}`), h('.pzs', {}, c.levels.map((_, i) => cell(k * 9 + i + 1)))))] };
+    h('section.f', {}, h('p.note', {}, `Bạn đang có ${total} trên ${PLAYABLE.length * 3} sao. Đã làm ${PLAYABLE.length} trên ${TOTAL} màn.`), toggle({ label: 'Mở hết để chơi thử', note: 'Vào thẳng màn nào cũng được', value: load(FREE, false), onchange: (v) => { save(FREE, v); app.open(app.path); } })),
+    CHAPTERS.map((c, k) => k * 9 + 1 in LEVELS && h('section.f', {}, h('b.lb', {}, `Chương ${k + 1}: ${c.name}`), h('.lvls', {}, PLAYABLE.filter((id) => chapterOf(id) === k + 1).map(row)))),
+    CHAPTERS.map((c, k) => !(k * 9 + 1 in LEVELS) && h('section.f.chap', {}, h('b.lb', {}, `Chương ${k + 1}: ${c.name}`), h('.pzs', {}, c.levels.map((_, i) => cell(k * 9 + i + 1)))))] };
 }
 
 async function play(app, id) {

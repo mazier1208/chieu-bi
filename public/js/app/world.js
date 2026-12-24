@@ -50,14 +50,31 @@ export class World {
     if (info.castle) { const row = info.to & 0x70; const rook = stage.pieceAt(row | (info.castle === 'K' ? 7 : 0)); if (quick || !rook) { await Promise.all([dir.move({ piece: p, to: info.to, quick }), rook && dir.move({ piece: rook, to: row | (info.castle === 'K' ? 5 : 3), quick })]); } else await dir.castle({ king: p, rook, kingTo: info.to, rookTo: row | (info.castle === 'K' ? 5 : 3) }); } else if (info.captured) { const v = stage.pieceAt(info.captureSquare); if (v) await dir.capture({ attacker: p, victim: v, to: info.to, mode: quick ? 'off' : dir.mode }); else await dir.move({ piece: p, to: info.to, quick }); } else await dir.move({ piece: p, to: info.to, quick, leap: info.power && info.type >= 4, fly: info.events?.some((e) => e.t === 'cloud') });
     if (info.promotion) { const q = stage.pieceAt(info.to); if (q && q.type === 1) { if (quick) { stage.removePiece(q); stage.addPiece(info.promotion, info.color, info.to); } else await dir.promote({ pawn: q, type: info.promotion }); } }
     // Quân xuất hiện thêm theo luật của chế độ.
-    for (const e of info.events ?? []) if (e.piece) await dir.summon({ type: e.piece, color: e.side, sq: e.sq, quick }); else if (e.shift) { const k = stage.pieceAt(e.from); if (k) await dir.move({ piece: k, to: e.to, quick }); }
+    const list = info.events ?? []; const blown = list.filter((e) => e.t === 'blow'); if (list.some((e) => e.t === 'gust')) await this.gust(blown, quick);
+    const burnt = list.filter((e) => e.t === 'burn'); if (burnt.length) await Promise.all(burnt.map((e) => this.vanish(e, quick)));
+    for (const e of list) if (e.t === 'blow' || e.t === 'burn') continue; else if (e.gone) await this.vanish(e, quick); else if (e.piece) await dir.summon({ type: e.piece, color: e.side, sq: e.sq, quick }); else if (e.shift) { const k = stage.pieceAt(e.from); if (k) await dir.move({ piece: k, to: e.to, quick }); }
     return true;
   }
-  // Phép thay nước đi: read chỉ soi sáng một quân, swap làm quân ở ô đi biến mất rồi Vua bay sang ô đến.
+  // Quân rời bàn vì biến cố: cháy, chìm, bị tay áo hút lên, hoặc đổi phe.
+  async vanish(e, quick) {
+    const { stage, dir } = this; const p = stage.pieceAt(e.sq); if (!p) return; if (quick) { stage.removePiece(p); return; } const { fx } = dir; const [x, z] = squarePos(e.sq); const P = [x, 0, z]; p.busy = true;
+    const [snd, a, b, y] = { burn: ['fire', '#ff7a1c', '#ffe08a', -0.5], sink: ['water', '#4fc3e8', '#ffffff', -1.6], suck: ['whoosh', '#e9d9ff', '#ffffff', 3.2] }[e.t] ?? ['shimmer', '#ffcf4a', '#ffffff', 0.4]; dir.sfx(snd); fx.ring(P, { r: 1.2, a, b });
+    if (e.t !== 'sink') fx.pillar(P, { r: 0.42, h: 3.4, dur: 0.9, a, b, power: 1.2 });
+    await stage.tl.run(e.t === 'suck' ? 0.8 : 0.6, (k) => { p.rig.position.y = y * k * k; p.rig.scale.setScalar(e.t === 'sink' ? 1 : Math.max(0.01, 1 - k * k)); p.rig.rotation.y = e.t === 'suck' ? k * 9 : 0; }); stage.removePiece(p);
+  }
+  // Gió ngược: bụi cát quét từ phía Đen sang, các quân lùi cùng lúc.
+  async gust(list, quick) {
+    const { stage, dir } = this; const go = list.map((e) => [stage.pieceAt(e.from), e.to]).filter((x) => x[0]);
+    if (!quick) { dir.sfx('gust'); for (let f = 0; f < 8; f++) dir.fx.emit({ n: 14, at: [f - 3.5, 0.5, -4.2], ball: 0.45, dir: [0, 0.02, 1], cone: 0.12, speed: [5, 8], drag: 0.4, life: [0.7, 1.3], delay: [0, 0.35], size: [0.1, 0.26], end: 2.2, color: ['#e8c98a', '#c99b55', '#fff0c8'], shape: 'puff', alpha: 0.5, add: false }); await wait(320); }
+    for (const [p] of go) p.busy = true; const from = go.map(([p]) => p.group.position.z);
+    if (!quick) await stage.tl.run(0.45, (k) => go.forEach(([p], i) => { p.group.position.z = from[i] + k; p.rig.rotation.x = Math.sin(k * Math.PI) * 0.22; }));
+    for (const [p, to] of go) { p.busy = false; p.rig.rotation.x = 0; p.place(to); }
+  }
+  // Phép thay nước đi: raft đặt một ô bè, read chỉ soi sáng một quân, swap làm quân ở ô đi biến mất rồi Vua bay sang ô đến.
   async act(info, quick) {
-    const { stage, dir } = this; const { fx } = dir; const at = squarePos(info.act === 'read' ? info.to : info.from); const P = [at[0], 0, at[1]];
+    const { stage, dir } = this; const { fx } = dir; const at = squarePos(info.act === 'swap' ? info.from : info.to); const P = [at[0], 0, at[1]];
     if (!quick) { dir.sfx(info.act === 'read' ? 'shimmer' : 'chant'); fx.pillar(P, { r: 0.42, h: 3.6, dur: 1, a: info.act === 'read' ? '#ff5a4a' : '#ffcf4a', b: '#ffffff', power: 1.2 }); fx.ring(P, { r: 1.2, a: '#ffcf4a', b: '#ffffff' }); }
-    if (info.act === 'read') { if (!quick) await wait(450); return; }
+    if (info.act !== 'swap') { if (!quick) await wait(450); return; }
     const p = stage.pieceAt(info.from); if (p) { p.busy = true; if (!quick) await stage.tl.run(0.5, (k) => { p.rig.scale.setScalar(Math.max(0.01, 1 - k)); p.rig.position.y = k * 1.4; }); stage.removePiece(p); }
     const k = stage.pieceAt(info.kingFrom); if (k) await dir.move({ piece: k, to: info.to, quick, fly: true });
   }
