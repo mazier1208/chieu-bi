@@ -18,7 +18,7 @@ const revive = (p, i) => { const type = [ROOK, KNIGHT, BISHOP][i]; for (const s 
 
 export const LEVELS = {
   28: {
-    fen: 'r1b1kbr1/ppp2ppp/2n5/8/8/8/2PPPPP1/1R1QKBN1 w - - 0 1', ai: 3, foe: 'Hồng Hài Nhi', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 7 }, task: 'Đưa Đường Tăng lên hàng 8', names: { b1: 'Bát Giới', f1: 'Sa Tăng', g1: 'Long Mã' },
+    fen: 'r1b1kbr1/ppp2ppp/2n5/8/8/8/2PPPPP1/1R1QKBN1 w - - 0 1', ai: 2, foe: 'Hồng Hài Nhi', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 7 }, task: 'Đưa Đường Tăng lên hàng 8', names: { b1: 'Bát Giới', f1: 'Sa Tăng', g1: 'Long Mã' },
     power: { act: 'cast', name: 'Quẳng xuống', word: 'quẳng đứa trẻ', icon: 'weight', off: 'Cõng tiếp', tip: 'Chọn ô trống sát Ngộ Không để quẳng đứa trẻ xuống. Nó sẽ hiện thành Mã Đen ở đó.', side: WHITE },
     story: 'Một đứa trẻ bị treo trên cây kêu cứu. Đường Tăng bắt Ngộ Không cõng, dù anh biết đó là yêu.', quote: 'Chú ơi, cháu nhẹ lắm, chú cõng cháu nhé.', by: 'Hồng Hài Nhi',
     rule: ['Càng cõng càng nặng', 'Ngộ Không đang cõng đứa trẻ. Lúc đầu anh đi xa được 7 ô, cứ 2 nước lại giảm 1 ô, thấp nhất còn 1 ô. Bất cứ lúc nào bạn cũng có thể quẳng nó xuống thay một nước đi: Ngộ Không nhẹ lại, còn đứa trẻ hiện thành Mã Đen ở ô trống bạn chọn, sát bên anh.'],
@@ -33,7 +33,7 @@ export const LEVELS = {
     },
   },
   29: {
-    fen: 'r1bqk1nr/pp3ppp/8/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 3, foe: 'Hồng Hài Nhi', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 0 }, task: 'Đưa Đường Tăng về lại hàng 1', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r1bqk1nr/pp3ppp/8/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 2, foe: 'Hồng Hài Nhi', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 0 }, task: 'Đưa Đường Tăng về lại hàng 1', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Một trận lốc nổi lên. Khi bụi tan, yên ngựa trống không.', quote: 'Tan đàn thôi! Lão Trư về Cao Lão Trang đây.', by: 'Bát Giới',
     rule: ['Mất Vua giữa ván', 'Sau nước 3, gió cuốn Đường Tăng tới ô trống gần d6 nhất mà không bị chiếu. Vòng tím trên bàn báo trước chỗ đó, nó đổi theo thế cờ. Ba nước đầu là để dọn đường về. Đưa ông về hàng 1 là thắng.'],
     third: { text: 'Về tới nơi trong 10 nước sau khi bị cuốn', done: (g) => whiteMoves(g) <= 13, lost: (g) => !g.ended && whiteMoves(g) >= 13 },
@@ -45,7 +45,7 @@ export const LEVELS = {
     },
   },
   30: {
-    fen: 'rnbqkb1r/ppp2ppp/8/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 3, foe: 'Hồng Hài Nhi', hero: 'Đường Tăng', law: {}, goal: { type: 'survive', moves: 14 }, task: 'Cầm cự 14 nước', names: { b8: 'Hồng Hài Nhi', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'rnbqkb1r/ppp2ppp/8/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 2, foe: 'Hồng Hài Nhi', hero: 'Đường Tăng', law: {}, goal: { type: 'survive', moves: 14 }, task: 'Cầm cự 14 nước', names: { b8: 'Hồng Hài Nhi', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     power: { act: 'cast', name: 'Gọi mưa', word: 'gọi mưa', icon: 'rain', off: 'Thôi gọi', tip: 'Long Vương: “Ta xin nói trước, lửa này lạ lắm, tưới vào chưa chắc đã tắt.” Bấm vào một ô lửa để gọi mưa.', side: WHITE },
     story: 'Lửa Tam Muội không sợ nước mưa. Long Vương càng tưới, lửa càng cao. Ngộ Không bị khói hun rồi nhảy xuống suối lạnh, ngất đi.', quote: 'Đại ca! Tỉnh lại đi! Lão Trư xoa bóp cho anh đây.', by: 'Bát Giới',
     rule: ['Phép có sẵn lại là bẫy', 'Năm xe lửa cháy ở a5, c5, e5, g5 và d4, không ai bước vào được trừ Hồng Hài Nhi. Ngộ Không dừng ở ô sát lửa thì ngất, tới khi có Bát Giới đứng kề mới tỉnh. Nút Gọi mưa lúc nào cũng bấm được. Có nên bấm không thì tùy bạn.'],
@@ -61,7 +61,7 @@ export const LEVELS = {
     },
   },
   31: {
-    fen: 'r1bqkb1r/ppp2ppp/8/3n4/8/8/2PPPPP1/1RNQKB2 w - - 0 1', ai: 3, foe: 'Hồng Hài Nhi', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Ăn hoặc vây khốn Hồng Hài Nhi', names: { d5: 'Hồng Hài Nhi', b1: 'Bát Giới', c1: 'Long Mã', f1: 'Sa Tăng' },
+    fen: 'r1bqkb1r/ppp2ppp/8/3n4/8/8/2PPPPP1/1RNQKB2 w - - 0 1', ai: 2, foe: 'Hồng Hài Nhi', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Ăn hoặc vây khốn Hồng Hài Nhi', names: { d5: 'Hồng Hài Nhi', b1: 'Bát Giới', c1: 'Long Mã', f1: 'Sa Tăng' },
     power: { act: 'cast', name: 'Giăng đao', word: 'giăng đao', icon: 'knife', off: 'Thôi giăng', tip: 'Chọn một ô trống để dựng đao. Quân Đen không vào được ô đó nữa.', side: WHITE },
     story: 'Hồng Hài Nhi thấy đài sen trống thì nhảy lên ngồi. Đài sen hóa thành ba mươi sáu lưỡi đao.', quote: 'Ngồi đi con. Ngồi cho vững.', by: 'Quan Âm',
     rule: ['Giăng đao', 'Năm lần trong ván, bạn chọn một ô trống thành đao thay nước đi. Quân Đen không vào được ô đó, quân Trắng thì qua lại bình thường. Mã Đen ở d5 là Hồng Hài Nhi: ăn được nó, hoặc làm nó không còn ô nào để nhảy, là bạn thắng.'],
@@ -77,7 +77,7 @@ export const LEVELS = {
     },
   },
   32: {
-    fen: 'r1b1k1nr/pp3ppp/2n5/8/4K3/8/2P2PP1/2NQ1BR1 w - - 0 1', ai: 3, foe: 'Đà Long', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 7 }, task: 'Vớt Đường Tăng lên rồi đưa tới hàng 8', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r1b1k1nr/pp3ppp/2n5/8/4K3/8/2P2PP1/2NQ1BR1 w - - 0 1', ai: 2, foe: 'Đà Long', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 7 }, task: 'Vớt Đường Tăng lên rồi đưa tới hàng 8', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Đà Long giả làm người lái đò. Ra giữa dòng, nó dìm cả thuyền xuống đáy.', quote: 'Nước đen thế này, anh Hai đứng yên, để em xuống.', by: 'Sa Tăng',
     rule: ['Vua dưới đáy sông', 'Hàng 4 và 5 là sông Hắc Thủy. Đường Tăng chìm ở e4: không đi được, cũng không ai chiếu được. Sa Tăng hoặc Long Mã phải tới đứng kề trong 8 nước, quá hạn thì ông chết đuối. Cứu xong thì ông đi và bị chiếu như thường. Nếu vớt lên mà bị chiếu ngay thì chưa vớt được.'],
     third: { text: 'Vớt được trong 4 nước', done: (g) => g.history.slice(0, 7).some((m) => m.events.some((e) => e.t === 'saved')), lost: (g) => g.history.length > 7 && !g.history.slice(0, 7).some((m) => m.events.some((e) => e.t === 'saved')) },
@@ -90,7 +90,7 @@ export const LEVELS = {
     },
   },
   33: {
-    fen: 'r1b1kb2/pp4pp/8/2PPPP2/8/2N5/6P1/3QKBR1 w - - 0 1', ai: 3, foe: 'Đạo sĩ Xa Trì', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Thả bốn nhà sư, còn sống ít nhất ba', names: { c5: 'Nhà sư', d5: 'Nhà sư', e5: 'Nhà sư', f5: 'Nhà sư', c8: 'Giám sát', f8: 'Giám sát', c3: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r1b1kb2/pp4pp/8/2PPPP2/8/2N5/6P1/3QKBR1 w - - 0 1', ai: 2, foe: 'Đạo sĩ Xa Trì', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Thả bốn nhà sư, còn sống ít nhất ba', names: { c5: 'Nhà sư', d5: 'Nhà sư', e5: 'Nhà sư', f5: 'Nhà sư', c8: 'Giám sát', f8: 'Giám sát', c3: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Năm trăm nhà sư kéo xe gạch cho đạo sĩ. Ngộ Không đánh hai tên giám sát rồi phát cho mỗi sư một sợi lông.', quote: 'Nắm chặt sợi lông này. Ai đánh thì gọi tên ta.', by: 'Ngộ Không',
     rule: ['Người nhà bị bắt làm việc', 'Bốn Tốt ở c5, d5, e5, f5 là bốn nhà sư, đang bị khóa. Ăn Tượng Đen c8 thì c5 và d5 được thả, ăn Tượng Đen f8 thì e5 và f5 được thả. Ăn đủ hai tên giám sát mà còn ít nhất ba nhà sư là thắng. Mất hai nhà sư là thua.'],
     third: { text: 'Cứu đủ cả bốn nhà sư', done: (g) => monks(g.pos) === 4, lost: (g) => monks(g.pos) < 4 },
@@ -102,7 +102,7 @@ export const LEVELS = {
     },
   },
   34: {
-    fen: 'r1bqk1n1/ppp2ppp/8/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 3, foe: 'Ba đạo sĩ', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Thắng 2 trong 3 lần cược', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r1bqk1n1/ppp2ppp/8/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 2, foe: 'Ba đạo sĩ', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Thắng 2 trong 3 lần cược', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     power: { act: 'cast', name: 'Chọn cược', word: 'chọn cược', icon: 'dice', off: 'Khoan đã', tip: 'Chọn một ô có bảng tên: Cầu mưa, Ngồi thiền hoặc Đoán vật.', must: 'Đầu hiệp mới: chọn một cược trên bàn.', side: WHITE },
     story: 'Ba đạo sĩ thách đấu: cầu mưa, ngồi thiền trên cao, đoán vật trong rương.', quote: 'Đã cược thì cược cho lớn. Thua, ta mất đầu.', by: 'Ngộ Không',
     rule: ['Tự chọn cược', 'Ván chia làm 3 hiệp, mỗi hiệp 4 nước. Đầu hiệp bạn chọn một cược chưa dùng, Đen đứng yên lượt đó. Cầu mưa: trong hiệp ăn được ít nhất một quân. Ngồi thiền: Đường Tăng không đi và không bị chiếu suốt hiệp. Đoán vật: bạn đi loại quân nào tức là đoán Đen sẽ đáp bằng đúng loại quân đó, trúng 2 trong 4 lần là thắng.'],
@@ -122,7 +122,7 @@ export const LEVELS = {
     },
   },
   35: {
-    fen: '1rnbk3/ppp2ppp/8/8/8/8/2PPPPP1/1R1QKBN1 w - - 0 1', ai: 3, foe: 'Ba đại tiên', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Diệt cả ba đại tiên', names: { b8: 'Hổ Lực', c8: 'Lộc Lực', d8: 'Dương Lực', b1: 'Bát Giới', f1: 'Sa Tăng', g1: 'Long Mã' },
+    fen: '1rnbk3/ppp2ppp/8/8/8/8/2PPPPP1/1R1QKBN1 w - - 0 1', ai: 2, foe: 'Ba đại tiên', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Diệt cả ba đại tiên', names: { b8: 'Hổ Lực', c8: 'Lộc Lực', d8: 'Dương Lực', b1: 'Bát Giới', f1: 'Sa Tăng', g1: 'Long Mã' },
     story: 'Cược chặt đầu, mổ bụng, tắm vạc dầu. Ba đại tiên lần lượt mất mạng vì chính trò của mình.', quote: 'Đầu ơi, về đây!', by: 'Hổ Lực Đại Tiên',
     rule: ['Ba cách chết khác nhau', 'Ăn sai cách thì đại tiên sống lại ở hàng 8. Hổ Lực (Xe b8): quân vừa ăn phải còn đứng đó sau nước đáp của Đen. Lộc Lực (Mã c8): chỉ Ngộ Không ăn mới chết. Dương Lực (Tượng d8): Long Mã phải tự ăn, hoặc đang đứng kề chỗ đó.'],
     third: { text: 'Không đại tiên nào sống lại', done: (g) => !g.pos.ex[2], lost: (g) => g.pos.ex[2] > 0 },
@@ -138,7 +138,7 @@ export const LEVELS = {
     },
   },
   36: {
-    fen: 'r1bqkbnr/ppp2ppp/8/8/3P1P2/8/2P3P1/2NQKBR1 w - - 0 1', ai: 3, foe: 'Linh Cảm', hero: 'Đường Tăng', law: {}, goal: { type: 'own', moves: 12 }, task: 'Sau 12 nước, còn ít nhất một em bé', names: { d4: 'Bé trai', f4: 'Bé gái', f8: 'Linh Cảm', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r1bqkbnr/ppp2ppp/8/8/3P1P2/8/2P3P1/2NQKBR1 w - - 0 1', ai: 2, foe: 'Linh Cảm', hero: 'Đường Tăng', law: {}, goal: { type: 'own', moves: 12 }, task: 'Sau 12 nước, còn ít nhất một em bé', names: { d4: 'Bé trai', f4: 'Bé gái', f8: 'Linh Cảm', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     power: { act: 'trade', name: 'Thế thân', word: 'thế thân cho', icon: 'swap', off: 'Thôi đổi', tip: 'Chọn Ngộ Không hoặc Bát Giới, rồi chọn em bé để đổi chỗ.', side: WHITE },
     story: 'Ở Trần Gia Trang, mỗi năm phải nộp một bé trai và một bé gái cho Linh Cảm Đại Vương. Ngộ Không và Bát Giới biến thành hai đứa trẻ để thế chỗ.', quote: 'Tôi biến được mặt con bé, còn cái bụng thì chịu.', by: 'Bát Giới',
     rule: ['Thế thân', 'Hai Tốt ở d4 và f4 là hai em bé, không đi được. Tượng Đen ở f8 là Linh Cảm, khi nhắm vào em bé thì xuyên qua mọi quân cản. Hai lần trong ván, bạn đổi chỗ Ngộ Không hoặc Bát Giới với một em bé thay nước đi. Ăn được Linh Cảm cũng là một cách giữ các em.'],

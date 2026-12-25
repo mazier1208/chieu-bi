@@ -20,7 +20,7 @@ const BOOKS = ['b5', 'd4', 'f5', 'g3', 'c3'].map(sq); const stream = (s) => s >>
 
 export const LEVELS = {
   73: {
-    fen: '1nb1k1n1/ppp2ppp/8/8/8/8/PPPPPPPP/2NQKBR1 w - - 0 1', ai: 4, foe: 'Hoàng Sư tinh', hero: 'Đường Tăng', law: {}, goal: { type: 'own', moves: 26 }, task: 'Lấy lại ba món binh khí trong 26 nước', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: '1nb1k1n1/ppp2ppp/8/8/8/8/PPPPPPPP/2NQKBR1 w - - 0 1', ai: 2, foe: 'Hoàng Sư tinh', hero: 'Đường Tăng', law: {}, goal: { type: 'own', moves: 26 }, task: 'Lấy lại ba món binh khí trong 26 nước', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Ba vương tử nước Ngọc Hoa xin học võ, mượn binh khí làm mẫu để rèn. Ánh sáng của chúng dụ Hoàng Sư tinh tới trộm.', quote: 'Lần sau cho mượn thì cho mượn cái cuốc thôi.', by: 'Bát Giới',
     rule: ['Ba người tay không', 'Ngộ Không, Bát Giới và Sa Tăng chỉ đi 1 ô như Vua. Gậy sắt của Ngộ Không ở e5, đinh ba của Bát Giới ở g5, bảo trượng của Sa Tăng ở c5. Ai bước vào đúng món của mình thì đi lại như cũ. Bị bắt khi còn tay không thì chạy về hàng 1, phải đi lại từ đầu. Hàng Tốt là lớp che để ba người đi lên.'],
     third: { text: 'Không mất đồ đệ nào và không mất quá 2 Tốt', done: (g) => pawnsLost(g) < 3 && !g.history.some((m) => m.color === BLACK && m.captured > PAWN), lost: (g) => pawnsLost(g) > 2 || g.history.some((m) => m.color === BLACK && m.captured > PAWN) },
@@ -33,7 +33,7 @@ export const LEVELS = {
     },
   },
   74: {
-    fen: 'r2rk1n1/pp1b1bpp/8/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 4, foe: 'Hoàng Sư tinh', hero: 'Đường Tăng', law: {}, goal: { type: 'own', moves: 12 }, task: 'Ăn Hoàng Sư tinh trong 12 nước', names: { d8: 'Hoàng Sư', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r2rk1n1/pp1b1bpp/8/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 2, foe: 'Hoàng Sư tinh', hero: 'Đường Tăng', law: {}, goal: { type: 'own', moves: 12 }, task: 'Ăn Hoàng Sư tinh trong 12 nước', names: { d8: 'Hoàng Sư', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     power: { act: 'cast', name: 'Ra tay', word: 'hô ra tay', icon: 'mask', off: 'Chờ đã', tip: 'Bấm vào Hoàng Sư để hô ra tay. Mặt nạ rơi hết, rồi bạn được đi liền 3 nước.', side: WHITE },
     story: 'Ba anh em giả làm tiểu yêu và lái lợn, gánh lễ vật vào dự hội rồi cùng ra tay.', quote: 'Lợn đây, dê đây! Tiền còn thiếu, cho vào nhận nhé?', by: 'Ngộ Không',
     rule: ['Đánh úp', 'Lúc đầu cả đội cải trang: Đen không ăn được quân Trắng, Đường Tăng không bị chiếu, và bạn cũng chưa được ăn hay chiếu. Một lần trong ván, bạn hô ra tay thay nước đi rồi đi liền 3 nước, Đen đứng ngẩn ra nhìn. Riêng khi bị chiếu thì Đen vẫn được đỡ. Hô xong là mặt nạ rơi hết. Hoàng Sư là Xe d8.'],
@@ -46,7 +46,7 @@ export const LEVELS = {
     },
   },
   75: {
-    fen: 'rnbqk1nr/ppp2ppp/8/8/8/8/PPPPPPP1/2NQKBR1 w - - 0 1', ai: 4, foe: 'Cửu Linh Nguyên Thánh', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Ngộ Không đứng ở h6 qua một nước của Đen', names: { d8: 'Cửu Linh', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'rnbqk1nr/ppp2ppp/8/8/8/8/PPPPPPP1/2NQKBR1 w - - 0 1', ai: 2, foe: 'Cửu Linh Nguyên Thánh', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Ngộ Không đứng ở h6 qua một nước của Đen', names: { d8: 'Cửu Linh', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Cửu Linh Nguyên Thánh là sư tử chín đầu, mỗi miệng ngoạm một người. Chỉ chủ của nó là Thái Ất Thiên Tôn gọi được nó về.', quote: 'Chín cái miệng, mà nó ngoạm nhẹ như mèo tha con.', by: 'Sa Tăng',
     rule: ['Bị ngoạm chứ chưa chết', 'Quân Trắng bị ăn thì vào ngục, chưa mất hẳn. Mỗi khi bạn ăn một quân Đen không phải Tốt, một quân trong ngục được thả về, quân bị bắt trước ra trước. Ngộ Không đứng ở h6 mà Đen không ăn được anh thì Thái Ất tới, bạn thắng. Tốt g7 đang canh đúng ô ấy.'],
     third: { text: 'Ngục trống khi thắng', done: (g) => !g.pos.ex[0] },
@@ -60,7 +60,7 @@ export const LEVELS = {
     },
   },
   76: {
-    fen: 'r1q1k2r/1p3np1/8/3K4/8/8/2P2P2/2NQ1BR1 w - - 0 1', ai: 4, foe: 'Ba Phật giả', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 0 }, task: 'Đưa Đường Tăng về hàng 1', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r1q1k2r/1p3np1/8/3K4/8/8/2P2P2/2NQ1BR1 w - - 0 1', ai: 2, foe: 'Ba Phật giả', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 0 }, task: 'Đưa Đường Tăng về hàng 1', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Đêm rằm ở phủ Kim Bình, ba Phật giả hiện xuống lấy dầu đèn. Đường Tăng quỳ lạy và bị cuốn vào động tối.', quote: 'Đèn tắt cả rồi. Các con ở đâu, lên tiếng cho thầy theo.', by: 'Đường Tăng',
     rule: ['Chỉ bước vào chỗ sáng', 'Động tối đen. Mỗi quân Trắng khác là một ngọn đèn soi các ô kề nó. Đường Tăng chỉ bước được vào ô đang sáng, trừ khi bị chiếu. Các đồ đệ phải chuyền đèn, dựng lối về cho thầy.'],
     third: { text: 'Xong trong 10 nước', done: (g) => whiteMoves(g) <= 10, lost: (g) => !g.ended && whiteMoves(g) >= 10 },
@@ -70,7 +70,7 @@ export const LEVELS = {
     },
   },
   77: {
-    fen: 'r2qk3/pp3ppp/8/nnn5/8/8/2PPPPP1/1NNQKBR1 w - - 0 1', ai: 4, foe: 'Ba con tê giác', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Bắt ít nhất 2 trong 3 con tê giác', names: { a5: 'Tịch Hàn', b5: 'Tịch Thử', c5: 'Tịch Trần', b1: 'Tỉnh Mộc Ngạn', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r2qk3/pp3ppp/8/nnn5/8/8/2PPPPP1/1NNQKBR1 w - - 0 1', ai: 2, foe: 'Ba con tê giác', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Bắt ít nhất 2 trong 3 con tê giác', names: { a5: 'Tịch Hàn', b5: 'Tịch Thử', c5: 'Tịch Trần', b1: 'Tỉnh Mộc Ngạn', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Tịch Hàn, Tịch Thử, Tịch Trần chạy ra Tây Hải. Bốn vị sao mộc xuống chặn đường.', quote: 'Chặn mặt biển lại! Đừng để chúng lặn!', by: 'Tỉnh Mộc Ngạn',
     rule: ['Đi săn', 'Lần này Đen chạy, bạn đuổi. Ba Mã Đen ở a5, b5, c5 tìm đường tới cột h, tới nơi là lặn xuống biển mất. Lượt nào Đen cũng phải cho một con tê giác chạy, trừ khi bị chiếu. Hai con thoát là thua. Ván dừng khi không còn con nào trên bàn. Hãy canh trước chỗ chúng sẽ nhảy tới.'],
     third: { text: 'Bắt cả ba con', done: (g) => g.pos.ex[0] === 3, lost: (g) => g.pos.ex[1] > 0 },
@@ -82,7 +82,7 @@ export const LEVELS = {
     },
   },
   78: {
-    fen: '3qk2r/pp3ppp/8/8/8/8/PPPPPPP1/2NQKBR1 w - - 0 1', ai: 4, foe: 'Thỏ Ngọc', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Ăn Thỏ Ngọc', names: { d8: 'Thỏ Ngọc', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: '3qk2r/pp3ppp/8/8/8/8/PPPPPPP1/2NQKBR1 w - - 0 1', ai: 2, foe: 'Thỏ Ngọc', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Ăn Thỏ Ngọc', names: { d8: 'Thỏ Ngọc', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Công chúa giả đứng trên lầu, ném tú cầu trúng ngay Đường Tăng. Nàng là Thỏ Ngọc ở cung trăng xuống báo thù cũ.', quote: 'Tú cầu trúng ai thì người đó là phò mã, dù là hòa thượng.', by: 'Công chúa giả',
     rule: ['Tú cầu kéo chân', 'Hậu Đen d8 là Thỏ Ngọc. Cứ 3 nước, nàng ném cầu. Nước kế tiếp Đường Tăng bắt buộc bước 1 ô lại gần nàng, nếu có ô an toàn. Vị trí của nàng quyết định thầy bị kéo đi đâu, nên hãy chặn sẵn hoặc lợi dụng cú kéo.'],
     third: { text: 'Đường Tăng bị kéo không quá 2 lần', done: (g) => g.pos.ex[0] < 3, lost: (g) => g.pos.ex[0] > 2 },
@@ -94,7 +94,7 @@ export const LEVELS = {
     },
   },
   79: {
-    fen: 'r3k1nr/pp3ppp/8/8/8/8/3PPPP1/2NQKBR1 w - - 0 1', ai: 4, foe: 'Phủ Đồng Đài', hero: 'Đường Tăng', law: { still: true }, goal: { type: 'own', moves: 14 }, task: 'Lấy đủ ba lời chứng trong 14 nước', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r3k1nr/pp3ppp/8/8/8/8/3PPPP1/2NQKBR1 w - - 0 1', ai: 2, foe: 'Phủ Đồng Đài', hero: 'Đường Tăng', law: { still: true }, goal: { type: 'own', moves: 14 }, task: 'Lấy đủ ba lời chứng trong 14 nước', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Khấu viên ngoại đãi sư rất hậu rồi bị cướp giết. Người vợ giận dỗi vu cho bốn thầy trò. Cả đoàn vào ngục.', quote: 'Đừng đánh. Đánh ở đây là nhận tội.', by: 'Đường Tăng',
     rule: ['Kêu oan, không được động thủ', 'Đường Tăng bị khóa trong ngục, không đi được và cũng không ai chiếu được. Đánh người là nhận tội, nên bạn không được ăn quân nào. Đổi lại, quân nào của bạn đang được một quân khác bảo vệ thì Đen không dám bắt, và Đen không được đứng lên ô có lời chứng. Ba lời chứng nằm ở h5, b5 và a3. Ngộ Không, Sa Tăng và Bát Giới mỗi người phải tới lấy một lời, ai lấy lời nào cũng được. Mất người nào khi chưa lấy được lời chứng của người đó là thua.'],
     third: { text: 'Không mất quân nào', done: (g) => !taken(g, BLACK), lost: (g) => taken(g, BLACK) },
@@ -107,7 +107,7 @@ export const LEVELS = {
     },
   },
   80: {
-    fen: 'r1b1kb2/pp3ppp/2n5/8/8/8/PPPPPPP1/1NNQKBR1 w - - 0 1', ai: 4, foe: 'Bến Lăng Vân', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 7 }, task: 'Đưa Đường Tăng lên hàng 8', names: { b1: 'Hành lý', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r1b1kb2/pp3ppp/2n5/8/8/8/PPPPPPP1/1NNQKBR1 w - - 0 1', ai: 2, foe: 'Bến Lăng Vân', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 7 }, task: 'Đưa Đường Tăng lên hàng 8', names: { b1: 'Hành lý', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     power: { act: 'cast', name: 'Buông bỏ', word: 'buông quân', icon: 'hand', off: 'Khoan đã', tip: 'Bấm vào một quân Trắng để cho nó rời bàn.', must: 'Đường Tăng lên một hàng mới: chọn một quân để buông.', side: WHITE },
     story: 'Phật Tiếp Dẫn chèo chiếc thuyền không đáy. Đường Tăng bước lên, nhìn xuống nước và thấy xác mình trôi qua.', quote: 'Đó là thầy đấy. Mừng cho thầy!', by: 'Ngộ Không',
     rule: ['Buông bỏ', 'Mỗi lần Đường Tăng lên một hàng chưa từng tới, Đen đứng yên một lượt và bạn phải chọn một quân Trắng khác rời khỏi bàn. Từ hàng 2 tới hàng 7 là sáu lần, nên tới nơi thì gần như chỉ còn một mình. Màn này không tính quân đã buông vào sao 2.'],
@@ -120,7 +120,7 @@ export const LEVELS = {
     },
   },
   81: {
-    fen: '1NNQKBR1/8/8/8/8/8/8/r1b1k2r w - - 0 1', ai: 4, foe: 'Nạn cuối cùng', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Nhặt ít nhất 4 quyển kinh rồi về hàng 1', names: { b8: 'Thiên mã', c8: 'Long Mã', f8: 'Sa Tăng', g8: 'Bát Giới' },
+    fen: '1NNQKBR1/8/8/8/8/8/8/r1b1k2r w - - 0 1', ai: 2, foe: 'Nạn cuối cùng', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Nhặt ít nhất 4 quyển kinh rồi về hàng 1', names: { b8: 'Thiên mã', c8: 'Long Mã', f8: 'Sa Tăng', g8: 'Bát Giới' },
     story: 'Tính ra mới có tám mươi nạn, còn thiếu một. Rùa già hỏi Đường Tăng đã hỏi giúp Phật về tuổi thọ của nó chưa. Ông đã quên. Rùa lặn xuống, kinh ướt hết.', quote: 'Mười mấy năm trước, thầy đã hứa với ta một câu.', by: 'Rùa già',
     rule: ['Đường về và lời hứa', 'Đi từ hàng 8 xuống hàng 1. Hàng 4 và 5 là sông, lúc đầu chỉ Đường Tăng xuống được vì có rùa chở. Lần đầu ông chạm hàng 5, rùa lặn, ông dạt lại hàng 6 và năm quyển kinh văng ra b5, d4, f5, g3, c3. Đen mải tránh nước nên đứng yên một lượt. Từ đó ai cũng lội được qua sông. Quân Trắng nào vào ô có kinh thì nhặt được, quân Đen vào thì kinh mất. Mất hai quyển là thua.'],
     third: { text: 'Nhặt đủ 5 quyển', done: (g) => bits(g.pos.ex[1]) === 5, lost: (g) => g.pos.ex[2] > 0 },

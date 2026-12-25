@@ -18,7 +18,7 @@ const POT = ['d4', 'e4', 'd5', 'e5'].map(sq); const EXITS = ['a4', 'a5', 'h4', '
 
 export const LEVELS = {
   55: {
-    fen: 'r2qk2r/8/8/8/8/8/2PPPPP1/1RNQKB2 w - - 0 1', ai: 3, foe: 'Con trăn lớn', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 7 }, task: 'Đưa Đường Tăng lên hàng 8', names: { d8: 'Con trăn', b1: 'Bát Giới', c1: 'Long Mã', f1: 'Sa Tăng' },
+    fen: 'r2qk2r/8/8/8/8/8/2PPPPP1/1RNQKB2 w - - 0 1', ai: 2, foe: 'Con trăn lớn', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 7 }, task: 'Đưa Đường Tăng lên hàng 8', names: { d8: 'Con trăn', b1: 'Bát Giới', c1: 'Long Mã', f1: 'Sa Tăng' },
     story: 'Tám trăm dặm hồng chín rụng thối lấp kín đường núi. Bát Giới hiện hình heo lớn, ăn no rồi ủi thông lối đi.', quote: 'Nấu cho Lão Trư hai thạch gạo, rồi đứng xa ra!', by: 'Bát Giới',
     rule: ['Bát Giới mở đường', 'Hàng 3 tới hàng 6 ngập hồng thối. Không quân nào dừng ở đó hay đi thẳng xuyên qua được, trừ Bát Giới (Xe b1). Bát Giới đi tới đâu thì mọi ô vừa qua sạch tới đó, từ đó ai cũng đi được, kể cả Đen. Mất Bát Giới khi chưa thông đường là thua.'],
     third: { text: 'Ăn được con trăn (Hậu Đen)', done: (g) => !alive(g.pos, 1) },
@@ -30,7 +30,7 @@ export const LEVELS = {
     },
   },
   56: {
-    fen: 'r1b1k2r/1p1p1p2/2n2n2/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 3, foe: 'Nước Chu Tử', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Lấy ba vị thuốc đúng thứ tự', names: { b7: 'Đại hoàng', f7: 'Ba đậu', d7: 'Nhọ nồi', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r1b1k2r/1p1p1p2/2n2n2/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 2, foe: 'Nước Chu Tử', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Lấy ba vị thuốc đúng thứ tự', names: { b7: 'Đại hoàng', f7: 'Ba đậu', d7: 'Nhọ nồi', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Ngộ Không bắt mạch cho vua bằng ba sợi tơ treo, rồi trộn đại hoàng, ba đậu và nhọ nồi thành thuốc.', quote: 'Bệnh này tên là chim đôi lạc bạn.', by: 'Ngộ Không',
     rule: ['Ăn đúng thứ tự', 'Ba Tốt Đen đứng yên là ba vị thuốc. Phải ăn theo đúng thứ tự: đại hoàng ở b7, ba đậu ở f7, nhọ nồi ở d7. Ăn sai thì các vị đã lấy hiện lại, bắt đầu từ đầu. Vị nào có quân đang đứng ở chỗ cũ thì đợi quân đó đi rồi mới hiện.'],
     third: { text: 'Lấy đủ trong 12 nước', done: (g) => whiteMoves(g) <= 12, lost: (g) => !g.ended && whiteMoves(g) >= 12 },
@@ -43,7 +43,7 @@ export const LEVELS = {
     },
   },
   57: {
-    fen: 'r1b1kbnr/pp3ppp/8/8/2P2P2/1P4P1/8/2NQKBR1 w - - 0 1', ai: 3, foe: 'Bệnh tật', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Chữa khỏi ít nhất 3 người bệnh', names: { b3: 'Người bệnh', g3: 'Người bệnh', c4: 'Người bệnh', f4: 'Người bệnh', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r1b1kbnr/pp3ppp/8/8/2P2P2/1P4P1/8/2NQKBR1 w - - 0 1', ai: 2, foe: 'Bệnh tật', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Chữa khỏi ít nhất 3 người bệnh', names: { b3: 'Người bệnh', g3: 'Người bệnh', c4: 'Người bệnh', f4: 'Người bệnh', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Vua uống thuốc thì khỏi. Lần này là những người còn đang chờ thuốc ngoài cổng thành.', quote: 'Từng người một. Ai nặng thì trước.', by: 'Ngộ Không',
     rule: ['Chọn cứu ai trước', 'Bốn Tốt ở b3, g3, c4, f4 đang bệnh, không đi được. Ngộ Không đứng sát ai đủ 2 nước liền thì người đó khỏi. Cứ 4 nước, người chưa khỏi đứng đầu danh sách sẽ mất, theo thứ tự b3, g3, c4, f4. Bị Đen ăn cũng là mất. Chữa được 3 người là qua màn, ván dừng khi không còn ai bệnh.'],
     third: { text: 'Cứu cả bốn người', done: (g) => g.pos.ex[0] === 15, lost: (g) => PATIENTS.some((i) => !alive(g.pos, i) && !(g.pos.ex[0] >> i & 1)) },
@@ -57,7 +57,7 @@ export const LEVELS = {
     },
   },
   58: {
-    fen: 'r1brkbn1/ppp2ppp/8/8/8/8/PPPPPP2/1RNQKB2 w - - 0 1', ai: 3, foe: 'Tái Thái Tuế', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Ăn Tái Thái Tuế', names: { d8: 'Tái Thái Tuế', b1: 'Bát Giới', c1: 'Long Mã', f1: 'Sa Tăng' },
+    fen: 'r1brkbn1/ppp2ppp/8/8/8/8/PPPPPP2/1RNQKB2 w - - 0 1', ai: 2, foe: 'Tái Thái Tuế', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Ăn Tái Thái Tuế', names: { d8: 'Tái Thái Tuế', b1: 'Bát Giới', c1: 'Long Mã', f1: 'Sa Tăng' },
     power: { act: 'cast', name: 'Chuông vàng', word: 'tráo hoặc rung chuông', icon: 'bell', off: 'Khoan đã', tip: 'Bấm vào Tái Thái Tuế. Chưa tráo thì Ngộ Không tráo chuông, tráo rồi thì rung cho nó đứng im 2 nước.', side: WHITE },
     story: 'Yêu quái có ba chuông vàng phun lửa, khói và cát. Ngộ Không hóa con ruồi, tráo ba chuông giả vào.', quote: 'Chuông của ngươi là chuông cái, của ta là chuông đực!', by: 'Ngộ Không',
     rule: ['Tráo chuông', 'Tái Thái Tuế là Xe Đen d8. Cứ 3 nước nó rung một chuông theo vòng, có báo trước. Lửa: thiêu Tốt trên cột của Ngộ Không, cột đó cháy thêm 1 nước. Khói: Ngộ Không đứng im 1 nước. Cát: quân Trắng nào có ô sau trống thì lùi 1 ô. Ngộ Không đứng sát nó thì dùng được một nước để tráo. Từ đó chuông về tay bạn, rung được 3 lần, mỗi lần nó đứng im 2 nước.'],
@@ -77,7 +77,7 @@ export const LEVELS = {
     },
   },
   59: {
-    fen: 'r1b1k2r/1ppppppp/8/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 3, foe: 'Bảy nàng nhện', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 7 }, task: 'Đưa Đường Tăng lên hàng 8', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r1b1k2r/1ppppppp/8/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 2, foe: 'Bảy nàng nhện', hero: 'Đường Tăng', law: {}, goal: { type: 'rank', rank: 7 }, task: 'Đưa Đường Tăng lên hàng 8', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Đường Tăng tự đi xin cơm, lạc vào động Bàn Tơ của bảy nàng nhện.', quote: 'Hôm nay để thầy đi. Lần nào cũng các con vất vả.', by: 'Đường Tăng',
     rule: ['Tơ giăng sau lưng', 'Bảy Tốt Đen là bảy nàng nhện. Mỗi khi một nàng đi, ô nàng vừa rời dính tơ. Quân Trắng dừng ở ô có tơ thì đứng im 2 nước, riêng Đường Tăng 1 nước, rồi tơ đứt. Nhện càng tiến, lưới càng dày.'],
     third: { text: 'Đường Tăng không vướng tơ', done: (g) => !g.pos.ex[2], lost: (g) => g.pos.ex[2] > 0 },
@@ -88,7 +88,7 @@ export const LEVELS = {
     },
   },
   60: {
-    fen: 'r3k3/pp3ppp/8/3q4/8/8/PPPPPPPP/1RNQKBN1 w - - 0 1', ai: 3, foe: 'Đa Mục quái', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Ăn Đa Mục quái', names: { d5: 'Đa Mục', b1: 'Bát Giới', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Thiên mã' },
+    fen: 'r3k3/pp3ppp/8/3q4/8/8/PPPPPPPP/1RNQKBN1 w - - 0 1', ai: 2, foe: 'Đa Mục quái', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Ăn Đa Mục quái', names: { d5: 'Đa Mục', b1: 'Bát Giới', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Thiên mã' },
     power: { act: 'cast', name: 'Kim thêu', word: 'phóng kim thêu', icon: 'needle', off: 'Cất kim', tip: 'Bấm vào Đa Mục để phóng kim. Kim quang tắt 2 nước.', side: WHITE },
     story: 'Đạo sĩ ở Hoàng Hoa quán cởi áo, nghìn con mắt bên sườn tỏa kim quang. Chỉ cây kim thêu của Tỳ Lam Bà phá được.', quote: 'Kim này không phải sắt, không phải vàng, luyện trong mắt con trai ta.', by: 'Tỳ Lam Bà',
     rule: ['Bị nhìn là đứng hình', 'Hậu Đen là Đa Mục. Quân Trắng nào đang bị nó nhìn thẳng tới trong vòng 3 ô thì không đi và không đánh được, trừ Đường Tăng và các Tốt. Chen quân khác vào giữa để che mắt nó, hoặc đánh từ chỗ nó không nhìn thấy, như Mã. Một lần trong ván, bạn phóng kim thêu thay nước đi để tắt kim quang 2 nước.'],
@@ -101,7 +101,7 @@ export const LEVELS = {
     },
   },
   61: {
-    fen: 'r2qk2r/pppppppp/pppppppp/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 3, foe: 'Yêu binh Sư Đà', hero: 'Đường Tăng', law: {}, goal: { type: 'own', moves: 14 }, task: 'Loại 10 Tốt Đen trong 14 nước', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r2qk2r/pppppppp/pppppppp/8/8/8/2PPPPP1/2NQKBR1 w - - 0 1', ai: 2, foe: 'Yêu binh Sư Đà', hero: 'Đường Tăng', law: {}, goal: { type: 'own', moves: 14 }, task: 'Loại 10 Tốt Đen trong 14 nước', names: { c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Núi Sư Đà có bốn vạn tám nghìn yêu binh. Ngộ Không giả làm tiểu yêu đi tuần, kể chuyện mình cho chúng nghe tới khi chúng bỏ chạy.', quote: 'Các ngươi biết Tôn Ngộ Không ăn tiểu yêu theo kiểu gì không?', by: 'Ngộ Không',
     rule: ['Dọa cho chạy', 'Đen có 16 Tốt. Sau mỗi nước của bạn, mọi Tốt Đen đứng sát Ngộ Không mà không được Xe hay Vua của nó bảo vệ thì bỏ chạy khỏi bàn. Tốt bị ăn cũng được tính. Hãy tìm chỗ đứng dọa được nhiều nhất mà không bị ăn.'],
     third: { text: 'Một lần dọa chạy ít nhất 4 con', done: (g) => g.pos.ex[1] >= 4 },
@@ -112,7 +112,7 @@ export const LEVELS = {
     },
   },
   62: {
-    fen: 'r3k1qr/ppp2ppp/8/8/8/8/PPPPPPPP/1NNQKBR1 w - - 0 1', ai: 3, foe: 'Ba ma vương', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Hạ cả ba ma vương', names: { a8: 'Sư xanh', h8: 'Voi trắng', g8: 'Đại bàng', b1: 'Thiên mã', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
+    fen: 'r3k1qr/ppp2ppp/8/8/8/8/PPPPPPPP/1NNQKBR1 w - - 0 1', ai: 2, foe: 'Ba ma vương', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Hạ cả ba ma vương', names: { a8: 'Sư xanh', h8: 'Voi trắng', g8: 'Đại bàng', b1: 'Thiên mã', c1: 'Long Mã', f1: 'Sa Tăng', g1: 'Bát Giới' },
     story: 'Sư xanh há miệng nuốt mười vạn thiên binh. Voi trắng cuốn vòi. Đại bàng vỗ một cái bay chín vạn dặm.', quote: 'Nuốt ta vào thì dễ. Mời ta ra mới khó.', by: 'Ngộ Không',
     rule: ['Mỗi ma một điểm yếu', 'Sư xanh (Xe a8) chỉ ăn được khi đứng ở ô đậm. Voi trắng (Xe h8) chỉ ăn được khi đứng ở ô nhạt. Đại bàng (Hậu g8) chỉ ăn được ngay sau khi nó vừa bay, tức nước liền trước của Đen là nước của nó. Con nào vừa ăn quân thì no căng, ăn lại được ngay dù đứng ở đâu. Vòng xanh báo con nào đang ăn được.'],
     third: { text: 'Hạ Đại bàng cuối cùng', done: (g) => g.pos.ex[1] === 3, lost: (g) => !alive(g.pos, 2) && (alive(g.pos, 0) || alive(g.pos, 1)) },
@@ -125,7 +125,7 @@ export const LEVELS = {
     },
   },
   63: {
-    fen: '1rb1k1r1/1p2n1p1/8/2PN1P2/2QKBR2/8/8/1n2r2b w - - 0 1', ai: 3, foe: 'Thành Sư Đà', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Đưa Đường Tăng ra một trong bốn cổng', names: { d5: 'Long Mã', e4: 'Sa Tăng', f4: 'Bát Giới' },
+    fen: '1rb1k1r1/1p2n1p1/8/2PN1P2/2QKBR2/8/8/1n2r2b w - - 0 1', ai: 2, foe: 'Thành Sư Đà', hero: 'Đường Tăng', law: {}, goal: { type: 'own' }, task: 'Đưa Đường Tăng ra một trong bốn cổng', names: { d5: 'Long Mã', e4: 'Sa Tăng', f4: 'Bát Giới' },
     story: 'Thành Sư Đà từ vua tới dân đều là yêu. Cả đoàn bị bắt, đưa vào lồng hấp chờ canh năm.', quote: 'Tầng dưới cùng nóng nhất, để Lão Trư nằm trên.', by: 'Bát Giới',
     rule: ['Bị vây từ hai phía', 'Đội của bạn ở giữa bàn, Đen ở cả trên lẫn dưới. Đường Tăng tới một trong bốn cổng a4, a5, h4, h5 là thắng. Bốn ô d4, e4, d5, e5 là lồng hấp: quân Trắng ở yên trong đó quá 3 nước liền thì mất, Đường Tăng ở quá 3 nước thì thua.'],
     third: { text: 'Thoát trong 12 nước', done: (g) => whiteMoves(g) <= 12, lost: (g) => !g.ended && whiteMoves(g) >= 12 },

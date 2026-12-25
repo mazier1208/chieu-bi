@@ -4,7 +4,7 @@ Bản thử nghiệm. Đã chơi được đủ 9 chương, 81 màn. Địa ch�
 
 ## Luật chung
 
-1. Người chơi luôn cầm Trắng, đấu với máy: chương 1 cấp 1, chương 2 và 3 cấp 2, chương 4 đến 7 cấp 3, chương 8 và 9 cấp 4. Mỗi màn có một mục tiêu và một luật lạ.
+1. Người chơi luôn cầm Trắng, đấu với máy: chương 1 cấp 1, các chương sau cấp 2. Mỗi màn có một mục tiêu và một luật lạ.
 2. Một nước là Trắng đi rồi Đen đáp. Màn "tới hàng" tính hạn ngay sau nước cuối của Trắng; màn cầm cự và màn trôi bè tính sau khi Đen đáp.
 3. Chiếu hết Vua Đen thì cũng qua màn, dù mục tiêu là gì. Đen hết nước đi ở màn cầm cự cũng tính là qua. Màn có hạn nước thì không hòa vì lặp thế.
 4. Ba sao: qua màn; không mất đồ đệ (màn 1 đến 7 là không bấm Hoãn); thử thách riêng. Chơi lại thì sao cộng dồn.
@@ -54,7 +54,7 @@ Máy đánh cấp 2 ở cả 9 màn (kịch bản ghi cấp 3 từ màn 24). Mà
 
 ## Chương 4 đến 9
 
-Luật đầy đủ của từng màn nằm ở trường `rule` trong `modes/nan81-chuong4.js` tới `nan81-chuong9.js`, cũng là phần người chơi đọc trước ván. Dưới đây chỉ ghi chỗ khác kịch bản. Máy cấp 3 ở màn 28 đến 63 và cấp 4 ở màn 64 đến 81, theo yêu cầu, thay cho các cấp ghi trong kịch bản. Thế trận được chỉnh theo kết quả cho máy tự đấu, nhắm tới mức người chơi ngang cấp thắng khoảng một nửa tới ba phần tư số ván.
+Luật đầy đủ của từng màn nằm ở trường `rule` trong `modes/nan81-chuong4.js` tới `nan81-chuong9.js`, cũng là phần người chơi đọc trước ván. Dưới đây chỉ ghi chỗ khác kịch bản. Máy cấp 2 ở cả 54 màn, theo yêu cầu, thay cho các cấp ghi trong kịch bản. Thế trận được chỉnh lúc máy còn ở cấp 3 (màn 28 đến 63) và cấp 4 (màn 64 đến 81), nên với cấp 2 thì dễ hơn.
 
 - **29, 30, 31, 36**: thêm Hậu Đen d8 vì đo thấy quá dễ.
 - **32**: cứu xong rồi mới tính tới hàng 8. Nếu vớt lên mà bị chiếu ngay thì chưa vớt được.
@@ -70,7 +70,7 @@ Luật đầy đủ của từng màn nằm ở trường `rule` trong `modes/na
 - **62**: ma nào vừa ăn quân thì ăn lại được ngay, dù đứng ở đâu. Trắng có thêm một Mã.
 - **63**: sao thử thách là thoát trong 12 nước, vì "bốn đồ đệ còn sống" trùng với sao 2.
 - **64**: đại bàng không chiếu Đường Tăng, vì quân không ăn được mà áp sát Vua thì chiếu hết ngay. Sao thử thách: mất không quá 2 quân.
-- **65, 67, 69, 70, 71**: đổi thế trận cho hợp cấp 4.
+- **65, 67, 69, 70, 71**: đổi thế trận theo kết quả đo.
 - **73**: 26 nước (kịch bản 20). Bị bắt khi còn tay không thì chạy về hàng 1 thay vì mất hẳn.
 - **74**: Đen đang bị chiếu thì vẫn được đỡ trong lượt đánh úp.
 - **75, 76, 78**: đổi thế trận. Màn 76 có thêm Hậu Đen ở c8.

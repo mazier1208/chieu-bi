@@ -10,7 +10,7 @@ const kinds = (g) => g.history.at(-1).events.map((e) => e.t); const goes = (g, a
 const at = (g, s) => { const p = g.pieceAt(s); return p && [p.type, p.color]; }; const end = (g) => [g.ended?.result, g.ended?.reason]; const S = parseSquare; const looks = (g, k) => g.state().cells.filter((c) => c.look === k).map((c) => squareName(c.sq)).sort();
 const back = (g) => { while (g.history.length) g.undo(); return g; };
 
-test('chương 4 đến 7 đánh cấp 3, chương 8 và 9 cấp 4', () => { for (let id = 28; id <= 81; id++) assert.equal(LEVELS[id].ai, id < 64 ? 3 : 4, `màn ${id}`); });
+test('chương 4 đến 9: máy đánh cấp 2 ở cả 54 màn', () => { for (let id = 28; id <= 81; id++) assert.equal(LEVELS[id].ai, 2, `màn ${id}`); });
 
 test('màn 28: cõng càng lâu đi càng ngắn, quẳng xuống thì thành Mã Đen', () => {
   const g = nan(28, '4k3/p7/8/8/8/8/P7/3QK3 w - -'); assert.ok(goes(g, 'd1').includes('d8')); play(g, 'a2a3 a7a6 a3a4 a6a5'); assert.ok(!goes(g, 'd1').includes('d8') && goes(g, 'd1').includes('d7')); const t = g.moves().find((m) => m.power); play(g, t.uci); assert.deepEqual(at(g, t.toName), [KNIGHT, BLACK]);
