@@ -88,7 +88,7 @@ export class Match {
     const last = this.rules?.finale[game.ended?.reason]; if (last && !behind && !hurry && settings.finisher !== 'off') { audio.play(last[2]); world.onCinema?.(true, { name: last[0], note: last[3] ? last[1] : `${SIDE[info.color]} ${last[1]}` }); await wait(reducedMotion() ? 900 : 2000); world.onCinema?.(false, null); }
     if (this.dead) return; if (game.ended && !behind) await this.finish(); else if (!behind && this.flip && !this.over && this.mode === 'local') { await wait(260); if (!this.dead) { this.side = this.turn; world.view(this.side, { top: this.top }); } }
   }
-  speak(i) { if (i.hush && !this.over) { say(`${SIDE[i.color]} đi trong sương${i.check ? ', chiếu' : ''}`); return; } const q = i.castle ? (i.castle === 'K' ? 'nhập thành cánh vua' : 'nhập thành cánh hậu') : `${PIECE[i.type]} ${i.fromName} ${i.captured ? `ăn ${PIECE[i.captured]} ở` : 'đến'} ${i.toName}${i.promotion ? `, phong ${PIECE[i.promotion]}` : ''}`; say(`${SIDE[i.color]}: ${i.power ? `${this.power.word}, ` : ''}${q}${i.mate ? ', chiếu hết' : i.check ? ', chiếu' : ''}`); }
+  speak(i) { if (i.act === 'rest') { say(`${SIDE[i.color]} đứng yên`); return; } if (i.hush && !this.over) { say(`${SIDE[i.color]} đi trong sương${i.check ? ', chiếu' : ''}`); return; } const q = i.act === 'cast' ? `ô ${i.toName}` : i.castle ? (i.castle === 'K' ? 'nhập thành cánh vua' : 'nhập thành cánh hậu') : `${PIECE[i.type]} ${i.fromName} ${i.captured ? `ăn ${PIECE[i.captured]} ở` : 'đến'} ${i.toName}${i.promotion ? `, phong ${PIECE[i.promotion]}` : ''}`; say(`${SIDE[i.color]}: ${i.power ? `${this.power.word}, ` : ''}${q}${i.mate ? ', chiếu hết' : i.check ? ', chiếu' : ''}`); }
 
   // ---- Máy ----
   async think() {

@@ -23,6 +23,23 @@ const LINE = 'varying vec2 vU; uniform float uTime, uDim; void main(){ float d =
 const FLAME = `varying vec2 vU; uniform float uTime, uDim; ${NOISE} void main(){ float x = vU.x * 2. - 1.; float n = ns(vec2(vU.x * 4., vU.y * 3. - uTime * 2.6)) * .6 + ns(vec2(vU.x * 9., vU.y * 6. - uTime * 4.)) * .4; float body = 1. - smoothstep(.25, 1., abs(x) + vU.y * .75 + (n - .5) * .9); vec3 col = mix(vec3(1.3, .22, .03), vec3(1.5, 1.1, .35), smoothstep(.2, .9, body)); gl_FragColor = vec4(col, body * smoothstep(0., .08, vU.y) * uDim); }`;
 const EMBER = `varying vec2 vU; uniform float uTime, uDim, uHot; ${NOISE} void main(){ float n = ns(vU * 5. + vec2(uTime * .2, -uTime * .5)); vec2 c = abs(vU - .5); float e = 1. - smoothstep(.42, .5, max(c.x, c.y)); float a = uHot > .5 ? .5 + .45 * n : (.1 + .22 * n) * (.65 + .35 * sin(uTime * 4.)); gl_FragColor = vec4(mix(vec3(.55, .07, .01), vec3(1.2, .5, .08), n), a * e * uDim); }`;
 
+// Nền ô của các màn từ chương 4. Mỗi kiểu là một đoạn tính màu c và độ mờ a; p là vị trí trong ô, từ -1 tới 1.
+const TILES = {
+  dark: 'float n = ns(vec2(vW.x * 1.6 - uTime * .35, vW.y * 4.) + ns(vW * 3.) * 1.2); c = mix(vec3(.01, .02, .04), vec3(.07, .16, .22), n) + smoothstep(.72, .8, n) * .18; a = .88;',
+  water: 'float n = ns(vW * 4. + uTime * .5); c = mix(vec3(.02, .16, .3), vec3(.1, .5, .66), n) + smoothstep(.7, .85, n) * .4; a = 1. - smoothstep(.86 + .1 * ns(p * 5. + vW), 1., max(abs(p.x), abs(p.y)));',
+  ice: 'float n = ns(vW * 2.2); float k = abs(ns(vW * 5. + 7.) - .5); c = mix(vec3(.55, .78, .92), vec3(.9, .97, 1.), n) + (1. - smoothstep(0., .03, k)) * .35; a = .78;',
+  mud: 'float n = ns(vW * 3.) * .6 + ns(vW * 9.) * .4; c = mix(vec3(.22, .08, .02), vec3(.72, .3, .06), n) + smoothstep(.72, .8, n) * vec3(.3, .16, .05); a = .93;',
+  web: 'float r = length(p); float t = atan(p.y, p.x); float ray = 1. - smoothstep(.0, .06 / max(r, .12), abs(fract(t * 1.27324) - .5) * 1.0); float w = r + .05 * cos(t * 8.); float ring = 1. - smoothstep(.0, .07, abs(fract(w * 4.) - .5)); c = vec3(.95, .97, 1.); a = max(ray * .75, ring * .8) * (1. - smoothstep(.86, .98, r));',
+  dust: 'float n = ns(p * 3. + vW * 2. + uTime * .08) * .6 + ns(p * 8.) * .4; c = mix(vec3(.35, .32, .28), vec3(.74, .7, .62), n); a = smoothstep(.95, .35, length(p) + (n - .5) * .6) * .85;',
+  light: 'float n = .85 + .15 * sin(uTime * 2. + vW.x * 3.); c = vec3(1.2, .92, .5) * n; a = .34 * (1. - smoothstep(.75, 1., max(abs(p.x), abs(p.y))));',
+  hole: 'float r = length(p); float t = atan(p.y, p.x) + uTime * .8 + r * 3.; c = mix(vec3(.01, .0, .03), vec3(.6, .25, .9), smoothstep(.5, .82, r) * (.55 + .45 * sin(t * 3.))); a = 1. - smoothstep(.86, .92, r);',
+  gate: 'float m = max(abs(p.x), abs(p.y)); c = mix(vec3(1., .7, .2), vec3(1.4, 1.1, .5), .5 + .5 * sin(uTime * 2. + vW.x * 2.)); a = smoothstep(.74, .8, m) * (1. - smoothstep(.93, .97, m)) + .16;',
+  zone: 'float s = smoothstep(.42, .5, abs(fract((p.x + p.y) * 1.5 - uTime * .5) - .5)); c = vec3(1., .28, .2); a = .2 + .34 * s;',
+  halo: 'float r = length(p); c = vec3(1.4, 1.05, .4); a = (1. - smoothstep(.2, .95, r)) * (.5 + .16 * sin(uTime * 3.)) + smoothstep(.76, .82, r) * (1. - smoothstep(.88, .94, r));',
+};
+const TILE_VS = 'varying vec2 vU; varying vec2 vW; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }';
+const tileShader = (k) => `varying vec2 vU; varying vec2 vW; uniform float uTime, uDim; ${NOISE} void main(){ vec2 p = vU * 2. - 1.; vec3 c = vec3(1.); float a = 1.; ${TILES[k]} gl_FragColor = vec4(c, a * uDim); }`;
+
 // Đá méo ngẫu nhiên nhưng luôn giống nhau với cùng hạt giống.
 function boulder(s, r) {
   const geo = new THREE.IcosahedronGeometry(s, 1); const p = geo.attributes.position; const seen = new Map();
@@ -57,6 +74,7 @@ export function create(stage, { active = () => false, level } = {}) {
   if (law.blocks) parts.push(trees(stage, group, keep, law));
   if (law.cage) parts.push(cage(stage, group, keep));
   if (law.well) parts.push(pit(group, keep, law));
+  if (level.own) parts.push(stuff(stage, group, keep, cut, flat, dim), ropes(stage, group, keep));
   if (law.sealed || law.peaks) parts.push(mountain(stage, group, keep));
   if (law.fire) parts.push(blaze(group, keep, cut, flat));
   if (law.friend) parts.push(planks(group, keep));
@@ -69,7 +87,8 @@ export function create(stage, { active = () => false, level } = {}) {
   const retag = () => {
     // Chữ thêm vào nhãn: vật đang mang, lớp cải trang, số mạng, dây trói.
     const own = new Map(S.names.map((x) => [x.sq, x.name])); const plus = (sq, text) => { if (sq >= 0 && sq < 120) own.set(sq, own.has(sq) ? `${own.get(sq)} · ${text}` : text); };
-    if (S.robe !== undefined) plus(S.robe, 'Cà sa'); if (S.masked) plus(S.monkey, 'Thúy Lan'); if (S.lives) plus(S.target, `${S.lives} mạng`); if (S.lock) plus(S.target, 'đứng im'); for (const s of S.stuck ?? []) plus(s, S.chant ? 'đau đầu' : 'bị trói');
+    if (S.robe !== undefined) plus(S.robe, 'Cà sa'); if (S.masked) plus(S.monkey, 'Thúy Lan'); if (S.lives) plus(S.target, `${S.lives} mạng`); if (S.lock) plus(S.target, 'đứng im'); if (!S.plus) for (const s of S.stuck ?? []) plus(s, S.chant ? 'đau đầu' : 'bị trói');
+    for (const [s, text] of S.plus ?? []) plus(s, text);
     if (S.sealed && S.peaks) plus(S.monkey, `${S.peaks} ngọn núi`); if (S.carry >= 0) plus(S.carry, 'cõng vua');
     const list = [...[...own].map(([sq, text]) => ({ sq, text, look: sq === S.robe ? { bg: 'rgba(130, 18, 18, .94)', line: '#ffd257' } : undefined })), ...S.suspects.filter((x) => x.sq >= 0).map((x) => ({ sq: x.sq, text: FACES[x.face][0], look: FACES[x.face][1] }))]; const key = JSON.stringify(list); if (key === shown && tags.every((t) => stage.pieces.includes(t.p))) return; shown = key; drop();
     for (const x of list) { const p = stage.pieceAt(x.sq); if (!p) continue; const el = tag(x.text, x.look); group.add(el); tags.push({ el, p }); }
@@ -93,6 +112,33 @@ function rim(group, keep) {
   for (let s = 0; s < 120; s++) { if (s & 0x88) continue; const f = s & 7; const k = s >> 4; if (f > 0 && f < 7 && k > 0 && k < 7) continue; const [x, z] = squarePos(s); const tall = k === 7 ? 1.5 : k === 0 ? 0.55 : 0.95;
     for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(boulder(0.26 + r() * 0.13, r), mats[Math.floor(r() * 3)]); m.position.set(x + (r() - 0.5) * 0.5, 0.06 + r() * 0.12, z + (r() - 0.5) * 0.5); m.scale.y = tall * (0.8 + r() * 0.5); m.rotation.y = r() * 6; m.castShadow = m.receiveShadow = true; group.add(m); } }
   return {};
+}
+// Vật trên ô của các màn từ chương 4, vẽ theo danh sách cells và signs của tình hình ván.
+function stuff(stage, group, keep, cut, flat, dim) {
+  const pools = {}; const mats = {}; let S = null; let signs = []; let shown = ''; const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); const blade = keep(new THREE.MeshStandardMaterial({ color: '#e6eef5', metalness: 0.9, roughness: 0.25 })); const grip = keep(new THREE.MeshStandardMaterial({ color: '#ffb3c9', roughness: 0.6 })); const page = keep(new THREE.MeshStandardMaterial({ color: '#f5e3b3', roughness: 0.8 })); const wood = keep(new THREE.MeshStandardMaterial({ color: '#7b2f22', roughness: 0.7 })); const bamboo = keep(new THREE.MeshStandardMaterial({ color: '#d7b45a', roughness: 0.75 }));
+  const mesh = (g, geo, m, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); o.castShadow = true; g.add(o); return o; };
+  // Mỗi kiểu vật: hàm dựng một bản, gốc ở tâm ô.
+  const make = {
+    ring: () => { const m = flat(0.94, 0.94, RING, { uA: { value: new THREE.Color('#ffd257') } }, 3); return { m, set: (c) => m.material.uniforms.uA.value.set(c.color ?? '#ffd257'), y: 0.024 }; },
+    ember: () => ({ m: flat(1, 1, EMBER, { uHot: { value: 0 } }, 2), y: 0.018 }),
+    fire: () => { const g = new THREE.Group(); group.add(g); const f = flat(1, 1, EMBER, { uHot: { value: 1 } }, 2); f.position.y = 0.018; g.add(f); [0.6, 2.2].forEach((r, i) => { const m = cut(new THREE.PlaneGeometry(0.92, 0.95).translate(0, 0.47, 0), FLAME, {}, 8); m.position.set(i ? 0.14 : -0.12, 0.01, i ? -0.12 : 0.14); m.rotation.y = r; g.add(m); }); return { m: g, y: 0 }; },
+    knife: () => { const g = new THREE.Group(); group.add(g); for (let i = 0; i < 9; i++) mesh(g, new THREE.ConeGeometry(0.055, 0.42, 4), blade, ((i % 3) - 1) * 0.28, 0.21, (Math.floor(i / 3) - 1) * 0.28); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; mesh(g, new THREE.ConeGeometry(0.1, 0.22, 5), grip, Math.cos(a) * 0.42, 0.06, Math.sin(a) * 0.42, 0, 0); } return { m: g, y: 0 }; },
+    scroll: () => { const g = new THREE.Group(); group.add(g); mesh(g, new THREE.CylinderGeometry(0.11, 0.11, 0.5, 14), page, 0, 0.13, 0, 0, Math.PI / 2); for (const x of [-0.3, 0.3]) mesh(g, new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10), wood, x, 0.13, 0, 0, Math.PI / 2); return { m: g, y: 0, spin: true }; },
+    basket: () => { const g = new THREE.Group(); group.add(g); for (const z of [-1, 1]) for (let i = 0; i < 2; i++) { mesh(g, new THREE.CylinderGeometry(0.035, 0.035, 2, 8), bamboo, 0, 0.1 + i * 0.22, z, 0, Math.PI / 2); mesh(g, new THREE.CylinderGeometry(0.035, 0.035, 2, 8), bamboo, z, 0.1 + i * 0.22, 0, Math.PI / 2); } for (let i = 0; i < 9; i++) for (const z of [-1, 1]) { mesh(g, new THREE.CylinderGeometry(0.02, 0.02, 0.42, 6), bamboo, -1 + i * 0.25, 0.2, z); mesh(g, new THREE.CylinderGeometry(0.02, 0.02, 0.42, 6), bamboo, z, 0.2, -1 + i * 0.25); } return { m: g, y: 0, dx: 0.5, dz: -0.5 }; },
+    staff: () => { const g = new THREE.Group(); group.add(g); mesh(g, new THREE.CylinderGeometry(0.045, 0.045, 0.9, 10), wood, 0, 0.5, 0, 0, 0.35); for (const y of [0.08, 0.92]) mesh(g, new THREE.CylinderGeometry(0.06, 0.06, 0.14, 10), bamboo, (0.5 - y) * 0.36, y, 0, 0, 0.35); return { m: g, y: 0, spin: true }; },
+  };
+  const tile = (k) => { mats[k] ??= keep(new THREE.ShaderMaterial({ uniforms: { uTime: globalUniforms.uTime, uDim: dim }, vertexShader: TILE_VS, fragmentShader: tileShader(k), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); const m = new THREE.Mesh(plane, mats[k]); m.renderOrder = 1; group.add(m); return { m, y: 0.014 }; };
+  const clear = () => { for (const el of signs) { el.removeFromParent(); el.material.map.dispose(); el.material.dispose(); } signs = []; };
+  return {
+    sync(s) {
+      S = s; const n = {}; let key = '';
+      for (const c of s.cells ?? []) { const pool = (pools[c.look] ??= []); const i = (n[c.look] = (n[c.look] ?? 0) + 1) - 1; const x = (pool[i] ??= make[c.look] ? make[c.look]() : tile(c.look)); const [px, pz] = squarePos(c.sq); x.m.position.set(px + (x.dx ?? 0), x.y, pz + (x.dz ?? 0)); x.m.visible = true; x.set?.(c); key += c.look[0] + c.sq; }
+      for (const k in pools) for (let i = n[k] ?? 0; i < pools[k].length; i++) pools[k][i].m.visible = false; if (key !== this.key) { this.key = key; stage.shadowDirty = true; }
+      const want = JSON.stringify(s.signs ?? []); if (want === shown) return; shown = want; clear(); for (const { sq, text, tone } of s.signs ?? []) { const el = tag(text, tone === 'bad' ? { bg: 'rgba(130, 18, 18, .94)', line: '#ffb39e' } : tone === 'good' ? { bg: 'rgba(16, 84, 46, .92)', line: '#8ff0ae' } : { bg: 'rgba(16, 60, 84, .9)', line: '#9fe3ff' }); const [x, z] = squarePos(sq); el.position.set(x, 0.2, z + 0.34); el.scale.multiplyScalar(0.82); group.add(el); signs.push(el); }
+    },
+    update(dt, t) { for (const el of signs) el.material.opacity = dim.value; for (const k of ['scroll', 'staff']) for (const x of pools[k] ?? []) if (x.m.visible) { x.m.rotation.y = t * 0.9; x.m.position.y = 0.05 + Math.sin(t * 2) * 0.04; } const p = S?.sunk >= 0 && stage.pieceAt(S.sunk); if (p && !p.busy) p.rig.position.y = -0.62 + Math.sin(t * 1.6) * 0.03; else for (const q of stage.pieces) if (!q.busy && q.type === 6 && q.color === 0 && q.rig.position.y < -0.3) q.rig.position.y = 0; },
+    dispose() { clear(); plane.dispose(); },
+  };
 }
 // Lửa: 48 ô ở ba cột mỗi mép, ô nào cháy thì hiện, ô sắp cháy thì ửng đỏ.
 function blaze(group, keep, cut, flat) {

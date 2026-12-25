@@ -5,10 +5,10 @@ import { WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, makePiece, parse
 
 export const NONE = 127; // không có quân
 export const near = (a, b) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 4) - (b >> 4)));
-// Các ô nhớ riêng của biến cố, chụp lại sau mỗi lượt.
-export const X = { LIVES: 0, MASK: 1, JOIN: 2, UNTIL: 3, RAFT: 4, OUT: 7, DUE: 8, STATUES: 9, STUCK: 10, SUNK: 12, PEAKS: 13, SEEN: 14, CARRY: 15, TWIN: 16, STRUCK: 17, SIZE: 18 };
+// Các ô nhớ riêng của biến cố, chụp lại sau mỗi lượt. Từ chương 4, mỗi màn tự dùng 18 ô đầu; phần sau là quân được theo dõi, quân bị đánh dấu, quân bị khóa và quân tạm rời bàn.
+export const X = { LIVES: 0, MASK: 1, JOIN: 2, UNTIL: 3, RAFT: 4, OUT: 7, DUE: 8, STATUES: 9, STUCK: 10, SUNK: 12, PEAKS: 13, SEEN: 14, CARRY: 15, TWIN: 16, STRUCK: 17, TRACK: 18, FLAG: 26, HOLD: 28, OUTS: 34, SIZE: 37 };
 // Mã việc trong sổ ghi, đổi thành sự kiện cho giao diện ở modes/nan81.js.
-export const OP = { BURN: 1, BLOW: 2, SINK: 3, SUCK: 4, BACK: 5, RESPAWN: 6, LEAVE: 7, JOIN: 8, HOME: 9 };
+export const OP = { BURN: 1, BLOW: 2, SINK: 3, SUCK: 4, BACK: 5, RESPAWN: 6, LEAVE: 7, JOIN: 8, HOME: 9, HOP: 10, COME: 11 };
 export const FIRE = 3; export const GUST = 3; export const SLEEVE = 4; export const LOCK = 6; export const CHANT = 4; export const CALL = 3; export const AWAY = 8;
 export const CALLS = [ROOK, KNIGHT, BISHOP, QUEEN]; // thứ tự hồ lô gọi tên
 // Loại quân bị gọi ở nước thứ n của Trắng, 0 là không gọi.
@@ -22,7 +22,7 @@ const all = (p, side) => Array.from(p.list.subarray(side << 5, (side << 5) + p.c
 export const fireStage = (n) => Math.min(3, Math.floor(n / FIRE));
 export const burning = (p, s) => { const f = s & 7; return Math.min(f, 7 - f) < fireStage(p.turnNo >> 1) && !(p.monkey !== NONE && near(s, p.monkey) <= 1); };
 export const onRaft = (p, s) => p.ex[X.RAFT] === s + 1 || p.ex[X.RAFT + 1] === s + 1 || p.ex[X.RAFT + 2] === s + 1;
-const bit = (s) => ((s >> 4) << 3) | (s & 7);
+export const bit = (s) => ((s >> 4) << 3) | (s & 7);
 export const isStuck = (p, s) => { const b = bit(s); return (p.ex[X.STUCK + (b >> 5)] >>> (b & 31) & 1) === 1; };
 const setStuck = (p, s, on) => { const b = bit(s); const i = X.STUCK + (b >> 5); p.ex[i] = on ? p.ex[i] | (1 << (b & 31)) : p.ex[i] & ~(1 << (b & 31)); };
 export const statueAt = (p, s) => { const i = p.statues.indexOf(s); return i >= 0 && (p.ex[X.STATUES] >> i & 1) === 1; };
@@ -86,6 +86,7 @@ export const EFFECTS = {
     },
   },
   // Tay áo càn khôn: cứ 4 nước hút quân Trắng đứng cao nhất, 3 nước sau trả về hàng 1 (Tốt về hàng 2).
+  // Hút quân đó mà mở đường chiếu Vua Đen thì bỏ qua, hút quân kế tiếp.
   sleeve: {
     after(p, m) {
       if (m.side !== BLACK) return; const n = p.turnNo >> 1; const { ex } = p;

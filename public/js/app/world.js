@@ -9,6 +9,8 @@ import { FAMOUS } from './data.js';
 import { settings } from './store.js';
 
 const PI = Math.PI;
+// Phép diễn trọn trong act, không có biến cố đi kèm trên bàn.
+const DONE = ['raft', 'read', 'strike', 'swap'];
 export const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 export const reducedMotion = () => settings.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const layout = (game) => game.pieces().map((p) => ({ sq: p.square, type: p.type, color: p.color }));
@@ -46,7 +48,7 @@ export class World {
   async play(info, { mode, quick } = {}) {
     const { stage, dir } = this; const p = stage.pieceAt(info.from); if (!p) return false;
     if (mode) dir.mode = mode; else this.calm();
-    if (info.act) { await this.act(info, quick); if (info.act !== 'chant') return true; } // niệm chú xong thì kẻ giả lộ mặt ở phần biến cố bên dưới
+    if (info.act) { await this.act(info, quick); if (DONE.includes(info.act)) return true; } // phép khác diễn xong thì tới phần biến cố bên dưới
     else if (info.castle) { const row = info.to & 0x70; const rook = stage.pieceAt(row | (info.castle === 'K' ? 7 : 0)); if (quick || !rook) { await Promise.all([dir.move({ piece: p, to: info.to, quick }), rook && dir.move({ piece: rook, to: row | (info.castle === 'K' ? 5 : 3), quick })]); } else await dir.castle({ king: p, rook, kingTo: info.to, rookTo: row | (info.castle === 'K' ? 5 : 3) }); } else if (info.captured) { const v = stage.pieceAt(info.captureSquare); if (v) await dir.capture({ attacker: p, victim: v, to: info.to, mode: quick ? 'off' : dir.mode }); else await dir.move({ piece: p, to: info.to, quick }); } else await dir.move({ piece: p, to: info.to, quick, leap: info.power && info.type >= 4, fly: info.events?.some((e) => e.t === 'cloud') });
     if (info.promotion) { const q = stage.pieceAt(info.to); if (q && q.type === 1) { if (quick) { stage.removePiece(q); stage.addPiece(info.promotion, info.color, info.to); } else await dir.promote({ pawn: q, type: info.promotion }); } }
     // Quân xuất hiện thêm theo luật của chế độ.
@@ -72,11 +74,18 @@ export class World {
   }
   // Phép thay nước đi: raft đặt một ô bè, read chỉ soi sáng một quân, chant niệm chú, strike đánh nhầm thầy thật, swap làm quân ở ô đi biến mất rồi Vua bay sang ô đến.
   async act(info, quick) {
+    if (info.act === 'rest') { if (!quick) await wait(260); return; } if (info.act === 'trade') { await this.trade(info, quick); return; }
     const { stage, dir } = this; const { fx } = dir; const at = squarePos(info.act === 'swap' ? info.from : info.to); const P = [at[0], 0, at[1]];
     if (!quick) { dir.sfx({ read: 'shimmer', strike: 'gong' }[info.act] ?? 'chant'); if (info.act === 'strike') { const p = stage.pieceAt(info.from); if (p) p.drag = null; stage.rig.shake?.(0.4); } fx.pillar(P, { r: 0.42, h: 3.6, dur: 1, a: info.act === 'read' || info.act === 'strike' ? '#ff5a4a' : '#ffcf4a', b: '#ffffff', power: 1.2 }); fx.ring(P, { r: 1.2, a: '#ffcf4a', b: '#ffffff' }); }
     if (info.act !== 'swap') { if (!quick) await wait(450); return; }
     const p = stage.pieceAt(info.from); if (p) { p.busy = true; if (!quick) await stage.tl.run(0.5, (k) => { p.rig.scale.setScalar(Math.max(0.01, 1 - k)); p.rig.position.y = k * 1.4; }); stage.removePiece(p); }
     const k = stage.pieceAt(info.kingFrom); if (k) await dir.move({ piece: k, to: info.to, quick, fly: true });
+  }
+  // Hai quân Trắng đổi chỗ cho nhau.
+  async trade(info, quick) {
+    const { stage, dir } = this; const a = stage.pieceAt(info.from); const b = stage.pieceAt(info.to); if (!a || !b) return; a.drag = b.drag = null; const [x, z] = squarePos(info.from); const [u, v] = squarePos(info.to);
+    if (!quick) { dir.sfx('shimmer'); for (const P of [[x, 0, z], [u, 0, v]]) dir.fx.ring(P, { r: 1.2, a: '#ffcf4a', b: '#ffffff' }); a.busy = b.busy = true; await stage.tl.run(0.55, (k) => { const e = k * k * (3 - 2 * k); const h = Math.sin(k * Math.PI); a.group.position.set(x + (u - x) * e, h * 0.9, z + (v - z) * e); b.group.position.set(u + (x - u) * e, h * 0.35, v + (z - v) * e); }); a.busy = b.busy = false; }
+    a.place(info.to); b.place(info.from); if (!quick) dir.sfx('place');
   }
   // Sửa lại bàn nếu hình ảnh lệch với thế cờ thật.
   sync(game) { const want = game.pieces(); const s = this.stage; const same = want.length === s.pieces.length && want.every((w) => { const p = s.pieceAt(w.square); return p && p.type === w.type && p.color === w.color; }); if (!same) s.setPosition(layout(game)); return same; }

@@ -53,6 +53,13 @@ test('màn 14: Hoàng Phong chưa ăn được cho tới khi Ngộ Không tới 
   const m = nan(14, '3q2k1/8/8/6p1/7Q/8/P7/4K3 b - - 0 1'); play(m, 'g5h4'); assert.deepEqual(end(m), ['0-1', 'uninvited']);
 });
 
+test('màn 18: tay áo hút quân kế tiếp thì báo lý do, do lộ đường chiếu hoặc do quân cao nhất vừa bị ăn', () => {
+  const g = nan(18, '3k4/8/8/8/3P4/3Q4/8/4K3 w - - 0 1'); play(g, 'e1e2 d8d7 e2e1 d7d8 e1e2 d8d7 e2e1 d7d8'); assert.deepEqual(kinds(g), ['pass', 'suck']);
+  assert.deepEqual([squareName(last(g)[0].sq), squareName(last(g)[0].to), last(g)[0].why], ['d4', 'd3', 'check']); assert.ok(at(g, 'd4')); assert.equal(at(g, 'd3'), null); g.undo(); assert.deepEqual(at(g, 'd3'), [QUEEN, WHITE]);
+  const x = nan(18, '2k5/8/8/7r/6P1/3Q4/8/4K3 w - - 0 1'); play(x, 'e1e2 c8b8 e2e1 b8a8 e1e2 a8b8 e2e1 h5h4'); assert.deepEqual(kinds(x), ['suck'], 'hút đúng quân cao nhất thì không báo');
+  const y = nan(18, '2k5/8/8/6r1/6P1/3Q4/8/4K3 w - - 0 1'); play(y, 'e1e2 c8b8 e2e1 b8a8 e1e2 a8b8 e2e1 g5g4'); assert.equal(last(y)[0].why, 'eaten'); assert.equal(squareName(last(y)[0].sq), 'g4'); assert.equal(squareName(last(y)[0].to), 'd3');
+});
+
 test('màn 15: quân dưới nước không đi tiếp thì chìm, trừ Long Mã; đủ 3 quân ở hàng 6 thì thắng', () => {
   const g = nan(15, '3k4/8/8/8/8/2PN4/3QK3/6R1 w - - 0 1'); play(g, 'c3c4 d8d7'); assert.deepEqual(g.state().wet, [parseSquare('c4')]); play(g, 'd3e5 d7c7'); assert.equal(at(g, 'c4'), null); assert.deepEqual(at(g, 'e5'), [KNIGHT, WHITE]); play(g, 'g1g2 c7c8'); assert.ok(at(g, 'e5'), 'Long Mã đứng được'); assert.equal(g.level.third.done(g), false);
   const k = nan(15, '2k5/8/8/8/8/4K3/3Q4/2N3R1 w - - 0 1'); play(k, 'e3e4 c8b7 c1b3'); assert.deepEqual(end(k), ['0-1', 'sunk']);

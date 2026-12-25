@@ -1,10 +1,10 @@
 # 81 nạn (`nan81`)
 
-Bản thử nghiệm. Đã chơi được trọn chương 1, 2 và 3 (màn 1 đến 27). Địa chỉ: `#/81-nan`, vào thẳng một màn bằng `#/81-nan/8`.
+Bản thử nghiệm. Đã chơi được đủ 9 chương, 81 màn. Địa chỉ: `#/81-nan`, vào thẳng một màn bằng `#/81-nan/8`.
 
 ## Luật chung
 
-1. Người chơi luôn cầm Trắng, đấu với máy: chương 1 cấp 1, chương 2 và 3 cấp 2. Mỗi màn có một mục tiêu và một luật lạ.
+1. Người chơi luôn cầm Trắng, đấu với máy: chương 1 cấp 1, chương 2 và 3 cấp 2, chương 4 đến 7 cấp 3, chương 8 và 9 cấp 4. Mỗi màn có một mục tiêu và một luật lạ.
 2. Một nước là Trắng đi rồi Đen đáp. Màn "tới hàng" tính hạn ngay sau nước cuối của Trắng; màn cầm cự và màn trôi bè tính sau khi Đen đáp.
 3. Chiếu hết Vua Đen thì cũng qua màn, dù mục tiêu là gì. Đen hết nước đi ở màn cầm cự cũng tính là qua. Màn có hạn nước thì không hòa vì lặp thế.
 4. Ba sao: qua màn; không mất đồ đệ (màn 1 đến 7 là không bấm Hoãn); thử thách riêng. Chơi lại thì sao cộng dồn.
@@ -36,7 +36,7 @@ Bản thử nghiệm. Đã chơi được trọn chương 1, 2 và 3 (màn 1 đ�
 - **15. Khó qua sông Lưu Sa**: hàng 4, 5 là nước yếu. Quân dưới nước mà lượt sau của bên mình không đi thì chìm, trừ Long Mã. Cần 3 quân ở hàng 6 trở lên. Vua Đen không xuống nước.
 - **16. Thu nhận Sa Tăng**: 3 lần đặt ô bè lên sông thay nước đi. Đường Tăng lên bè thì Tượng Đen d5 đổi phe. Ăn nhầm thì thua.
 - **17. Tứ Thánh hiển hóa**: b7, g7, b5, g5 đứng yên, không đánh ai. Quân ăn một trong bốn thì bị trói tới hết màn; Bát Giới hết lượt mà còn nhìn thẳng vào một người cũng bị trói. Đường Tăng không ăn được họ.
-- **18. Quán Ngũ Trang**: cứ 4 nước, tay áo hút quân Trắng cao nhất trừ Đường Tăng, 3 nước sau trả về hàng 1 (Tốt về hàng 2). Kịch bản cho 24 nước và Đen có thêm Xe a8, Tượng c8; đã bớt hai quân và cho 32 nước vì đo thấy quá khó.
+- **18. Quán Ngũ Trang**: cứ 4 nước, tay áo hút quân Trắng cao nhất trừ Đường Tăng, 3 nước sau trả về hàng 1 (Tốt về hàng 2). Hút quân đó mà lộ đường chiếu Vua Đen thì bỏ qua, hút quân kế tiếp, và game báo lý do. Kịch bản cho 24 nước và Đen có thêm Xe a8, Tượng c8; đã bớt hai quân và cho 32 nước vì đo thấy quá khó.
 
 ## Chương 3
 
@@ -52,19 +52,49 @@ Máy đánh cấp 2 ở cả 9 màn (kịch bản ghi cấp 3 từ màn 24). Mà
 - **26. Cứu vua nước Ô Kê**: Xe g1 dừng ở d5 thì cõng vua, từ đó đi tối đa 2 ô, không ăn, không chiếu. Về hàng 1 trong 22 nước (kịch bản 18), sao thử thách 15 (kịch bản 13). Đã bớt Mã f6 của Đen.
 - **27. Bị ma giả dạng**: kẻ giả ở d2 hoặc e2, chọn ngẫu nhiên mỗi ván. Trước khi lộ mặt, cả hai Đường Tăng đứng im và Ngộ Không không đánh ai trong hai người (thêm so với kịch bản, vì Vua đi được thì lộ ngay ai thật, và Hậu ở d1 đánh liều được từ nước đầu). Thầy thật bị chiếu, hoặc dùng Niệm chú, thì kẻ giả thành Tượng Đen. Không có nút Gợi ý.
 
+## Chương 4 đến 9
+
+Luật đầy đủ của từng màn nằm ở trường `rule` trong `modes/nan81-chuong4.js` tới `nan81-chuong9.js`, cũng là phần người chơi đọc trước ván. Dưới đây chỉ ghi chỗ khác kịch bản. Máy cấp 3 ở màn 28 đến 63 và cấp 4 ở màn 64 đến 81, theo yêu cầu, thay cho các cấp ghi trong kịch bản. Thế trận được chỉnh theo kết quả cho máy tự đấu, nhắm tới mức người chơi ngang cấp thắng khoảng một nửa tới ba phần tư số ván.
+
+- **29, 30, 31, 36**: thêm Hậu Đen d8 vì đo thấy quá dễ.
+- **32**: cứu xong rồi mới tính tới hàng 8. Nếu vớt lên mà bị chiếu ngay thì chưa vớt được.
+- **33, 35**: đổi thế trận cho dễ thở. Đại tiên sống lại ở ô trống hàng 8.
+- **39, 41**: thêm Tốt a2, b2 cho Trắng.
+- **42**: 18 nước (kịch bản 14), Long Mã ở c3, Sa Tăng ở g2.
+- **43**: không ai đánh được nữ vương, thay cho "ăn nàng là thua".
+- **48, 49, 51, 53, 54**: đổi thế trận. Màn 51 Long Mã đứng sẵn ở c3.
+- **56**: sao thử thách 12 nước. Vị thuốc hiện lại khi ô cũ trống.
+- **57**: cứ 4 nước mới mất một người (kịch bản 3).
+- **60**: Đa Mục chỉ ghìm quân trong vòng 3 ô, không ghìm Tốt và Đường Tăng. Kịch bản không giới hạn thì gần như không thắng được.
+- **61**: 14 nước (kịch bản 20) và Đen có thêm Hậu.
+- **62**: ma nào vừa ăn quân thì ăn lại được ngay, dù đứng ở đâu. Trắng có thêm một Mã.
+- **63**: sao thử thách là thoát trong 12 nước, vì "bốn đồ đệ còn sống" trùng với sao 2.
+- **64**: đại bàng không chiếu Đường Tăng, vì quân không ăn được mà áp sát Vua thì chiếu hết ngay. Sao thử thách: mất không quá 2 quân.
+- **65, 67, 69, 70, 71**: đổi thế trận cho hợp cấp 4.
+- **73**: 26 nước (kịch bản 20). Bị bắt khi còn tay không thì chạy về hàng 1 thay vì mất hẳn.
+- **74**: Đen đang bị chiếu thì vẫn được đỡ trong lượt đánh úp.
+- **75, 76, 78**: đổi thế trận. Màn 76 có thêm Hậu Đen ở c8.
+- **77**: thêm Hậu Đen d8. Lượt nào Đen cũng phải cho một con tê giác chạy, và ván dừng khi không còn con nào.
+- **79**: không ai chiếu được Đường Tăng, quân được bảo vệ thì Đen không dám bắt, và ai lấy lời chứng nào cũng được. Đen không còn Tượng c8. Kịch bản gốc đo được 0 trên 150 ván thắng. Nước ăn quân bị cấm hẳn thay vì ăn là thua.
+- **80**: bớt Xe h8 và Mã f6 của Đen, thêm Tượng f8 và hai Tốt Trắng. Từ hàng 2 tới hàng 7 là sáu lần buông (kịch bản ghi bảy), tới hàng 8 là thắng luôn.
+- **81**: Đen chỉ còn hai Xe và một Tượng, Trắng có thêm một Mã. Đen đứng yên một lượt khi rùa lặn. Mất hai quyển là thua ngay.
+
 ## Chưa làm
 
-- Giảm cấp máy khi thua 3 lần liền: chưa có, chương 2 và 3 đang ở cấp 2.
+- Phần thưởng sau màn 81 (năm quân cờ thành Phật, chơi lại với máy cấp 7) chưa làm.
+
+- Giảm cấp máy khi thua 3 lần liền: chưa có, cấp máy của mỗi màn là cố định.
 - Nhân vật phụ (Lưu Hồng, Hổ, Lưu Bá Khâm, Bạch Long) dùng mô hình quân có sẵn kèm nhãn tên.
 
 ## Các tệp
 
-- `public/js/modes/nan81-data.js`: tên 81 màn, dữ liệu và lời thoại từng màn. Thêm màn mới ở đây.
+- `public/js/modes/nan81-data.js`: tên 81 màn, dữ liệu và lời thoại chương 1 đến 3. Chương 4 đến 9 ở `nan81-chuong4.js` tới `nan81-chuong9.js`, mỗi tệp một chương. Cấp máy của mỗi màn là trường `ai`.
 - `public/js/modes/nan81.js`: luật.
+- `public/js/modes/nan81-tools.js`: đồ nghề và cách viết luật tự chứa (`own`) cho một màn, xem chú thích đầu tệp.
 - `public/js/modes/nan81-effects.js`: biến cố từ chương 2 (lửa, gió, cải trang, nước yếu, bè, tay áo, ba đảo, ba ngọn núi, hồ lô, giếng, hai Đường Tăng...).
 - `public/js/ai/variant.js`: máy đánh (`TrialEngine`).
 - `public/js/scene/markers/nan81.js`: núi đá, lá bùa, sông, bè, vành đá, ranh giới, sương, cây, cũi, giếng, nhãn tên.
 - `public/js/app/modehud-nan81.js`, `public/js/app/screens/nan81.js`: giao diện.
-- `test/unit/mode-nan81.test.mjs`, `test/unit/mode-nan81-chuong2.test.mjs`, `test/unit/mode-nan81-chuong3.test.mjs`: kiểm thử.
+- `test/unit/mode-nan81.test.mjs`, `test/unit/mode-nan81-chuong2.test.mjs`, `test/unit/mode-nan81-chuong3.test.mjs`, `test/unit/mode-nan81-chuong4-6.test.mjs`, `test/unit/mode-nan81-chuong7-9.test.mjs`: kiểm thử.
 
 Tiến trình lưu ở `localStorage`, khóa `chieubi.nan81`. Công tắc mở hết: `chieubi.nan81Free`.

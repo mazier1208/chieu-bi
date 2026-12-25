@@ -1,8 +1,15 @@
 // Kịch bản của chế độ 81 nạn: tên chín chương, tên 81 màn và dữ liệu của những màn đã chơi được.
-// Thêm màn mới: điền vào LEVELS.
+// Chương 1 đến 3 nằm trong tệp này. Từ chương 4, mỗi chương một tệp nan81-chuongN.js, luật và lời báo đi cùng màn.
 // goal: rank (Vua tới hàng), drift (Vua trôi tới ô), survive (cầm cự), catch (ăn quân được đánh dấu), mate (chiếu hết), bring (mang vật về sát Vua), cross (đủ quân qua sông), heal (đi đủ ba đảo rồi về sát cây), letter (Tốt tới hàng 8), both (ăn cả hai quân được đánh dấu), haul (cõng người về hàng 1); moves là hạn nước.
 // law: các luật lạ mà modes/nan81.js và modes/nan81-effects.js hiểu; marks là ô lúc đầu của quân được theo dõi. names: nhãn tên trên đầu quân, theo ô lúc đầu. third: sao thử thách (done: đã đạt, lost: chắc chắn không đạt nữa).
 import { WHITE, BLACK, KNIGHT, ROOK, QUEEN } from '../chess/core.js';
+import { checked, checkedAbove, count, events, fell, horseLost, monkeySucked, pigTied, slainBySelf, taken, whiteMoves } from './nan81-tools.js';
+import { LEVELS as C4 } from './nan81-chuong4.js';
+import { LEVELS as C5 } from './nan81-chuong5.js';
+import { LEVELS as C6 } from './nan81-chuong6.js';
+import { LEVELS as C7 } from './nan81-chuong7.js';
+import { LEVELS as C8 } from './nan81-chuong8.js';
+import { LEVELS as C9 } from './nan81-chuong9.js';
 
 export const CHAPTERS = [
   { name: 'Kiếp trước và lên đường', levels: ['Kim Thiền bị đày', 'Vừa ra đời suýt bị giết', 'Đầy tháng bị thả trôi sông', 'Tìm cha mẹ, báo oan', 'Ra khỏi thành gặp hổ', 'Rơi xuống hố, mất tùy tùng', 'Núi Song Xoa', 'Núi Lưỡng Giới', 'Khe sâu đổi ngựa'] },
@@ -18,20 +25,6 @@ export const CHAPTERS = [
 export const TOTAL = 81;
 export const nameOf = (id) => CHAPTERS[Math.floor((id - 1) / 9)].levels[(id - 1) % 9];
 export const chapterOf = (id) => Math.floor((id - 1) / 9) + 1;
-
-const whiteMoves = (g) => g.history.filter((m) => m.color === WHITE).length;
-const events = (g, t) => g.history.reduce((n, m) => n + m.events.filter((e) => e.t === t).length, 0);
-const taken = (g, by, type = 0) => g.history.some((m) => m.color === by && m.captured && (!type || m.captured === type));
-const checkedAbove = (g) => g.history.some((m) => m.color === BLACK && m.check && m.state.king >> 4 >= 4);
-const fell = (g, t, color) => g.history.reduce((n, m) => n + m.events.filter((e) => e.t === t && e.side === color).length, 0);
-const count = (g, color, type) => g.pieces().filter((p) => p.color === color && p.type === type).length;
-
-const checked = (g) => g.history.some((m) => m.color === BLACK && m.check);
-const slainBySelf = (g) => g.history.reduce((n, m) => n + m.events.filter((e) => e.t === 'slain' && e.self).length, 0);
-// Long Mã (Mã Trắng) bị ăn trước lúc Ngộ Không về.
-const horseLost = (g) => { for (const m of g.history) { if (m.color === BLACK && m.captured === KNIGHT) return true; if (m.events.some((e) => e.t === 'home')) return false; } return false; };
-const pigTied = (g) => g.history.some((m) => m.events.some((e) => e.t === 'tied' && e.pig));
-const monkeySucked = (g) => g.history.some((m) => m.events.some((e) => e.t === 'suck' && e.type === QUEEN));
 
 export const LEVELS = {
   1: {
@@ -175,7 +168,7 @@ export const LEVELS = {
     goal: { type: 'rank', rank: 7, moves: 32 }, task: 'Đưa Đường Tăng lên hàng 8 trong 32 nước', names: { g1: 'Bát Giới', f1: 'Sa Tăng' },
     story: 'Ba anh em ăn trộm quả nhân sâm rồi xô đổ cây. Trấn Nguyên Tử chỉ phất tay áo là gói gọn cả đoàn.',
     quote: 'Chạy đi. Chạy xa bao nhiêu cũng vẫn nằm trong tay áo ta.', by: 'Trấn Nguyên Tử',
-    rule: ['Tay áo càn khôn', 'Cứ 4 nước, tay áo hút quân Trắng đang đứng cao nhất, trừ Đường Tăng. Bằng nhau thì hút quân ở cột trái hơn. Quân bị hút trở lại hàng 1 sau 3 nước, Tốt thì về hàng 2. Hãy cho một quân ít quan trọng lên trước để hứng.'],
+    rule: ['Tay áo càn khôn', 'Cứ 4 nước, tay áo hút quân Trắng đang đứng cao nhất, trừ Đường Tăng. Bằng nhau thì hút quân ở cột trái hơn. Nếu hút quân đó làm lộ đường chiếu Vua Đen thì tay áo bỏ qua nó và hút quân cao kế tiếp. Quân bị hút trở lại hàng 1 sau 3 nước, Tốt thì về hàng 2. Hãy cho một quân ít quan trọng lên trước để hứng.'],
     third: { text: 'Ngộ Không không bị hút lần nào', done: (g) => !monkeySucked(g), lost: monkeySucked },
   },
   19: {
@@ -251,5 +244,11 @@ export const LEVELS = {
     rule: ['Hai Vua giống hệt', 'Hai Đường Tăng ở d2 và e2, một thật một giả, mỗi ván mỗi khác. Chưa rõ thật giả thì cả hai đứng im và Ngộ Không không dám đánh ai. Có ba cách: đợi thầy thật bị chiếu thì kẻ giả lộ ngay; dùng nước Niệm chú, nhưng Ngộ Không đau đầu đứng im 2 nước; hoặc cho quân khác liều đánh. Đánh nhầm thầy thật là thua. Kẻ giả lộ mặt thành Tượng Đen và bắt đầu chạy.'],
     third: { text: 'Không niệm chú, không liều', done: (g) => g.history.some((m) => m.events.some((e) => e.t === 'expose' && !e.chant)), lost: (g) => g.history.some((m) => m.act === 'chant') },
   },
+  ...C4,
+  ...C5,
+  ...C6,
+  ...C7,
+  ...C8,
+  ...C9,
 };
 export const PLAYABLE = Object.keys(LEVELS).map(Number);

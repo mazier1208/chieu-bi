@@ -73,7 +73,7 @@ class TrialEngine extends ModeEngine {
   constructor() { super(); this.seen = new Uint8Array(128); this.queue = new Uint8Array(64); }
   road(pos, rank) {
     const { board } = pos; const { seen, queue } = this; const k = pos.king[WHITE]; seen.fill(0); seen[k] = 1; queue[0] = k; let end = 1;
-    for (let i = 0; i < end; i++) { const s = queue[i]; if (s >> 4 === rank) return seen[s] - 1; for (const d of LINES) { const t = s + d; if (t & 0x88 || seen[t] || (board[t] && board[t] >> 3 === WHITE) || pos.attacked(t, BLACK) || (pos.statues.length && statueAt(pos, t)) || (pos.law.friend && !pos.magic && pos.law.river.includes(t >> 4) && !onRaft(pos, t))) continue; seen[t] = seen[s] + 1; queue[end++] = t; } }
+    for (let i = 0; i < end; i++) { const s = queue[i]; if (s >> 4 === rank) return seen[s] - 1; for (const d of LINES) { const t = s + d; if (t & 0x88 || seen[t] || (board[t] && board[t] >> 3 === WHITE) || pos.attacked(t, BLACK) || pos.own?.wall?.(pos, t) || (pos.statues.length && statueAt(pos, t)) || (pos.law.friend && !pos.magic && pos.law.river.includes(t >> 4) && !onRaft(pos, t))) continue; seen[t] = seen[s] + 1; queue[end++] = t; } }
     return 14;
   }
   // Điểm khi màn đã ngã ngũ, nhìn từ bên tới lượt.
@@ -85,6 +85,7 @@ class TrialEngine extends ModeEngine {
     // Càng ít ô nước an toàn thì Bạch Long càng dễ bị bắt.
     if (law.dive) { const s = pos.marks[0]; for (const d of [0, 14, 18, -14, -18]) { const t = s + d; if (!(t & 0x88) && law.river.includes(t >> 4) && (!d || !board[t]) && !pos.attacked(t, WHITE)) v -= 45; } }
     if (pos.laws.length || law.robe || law.letter) v += this.trouble(pos, k);
+    if (pos.own?.score) v += Math.trunc(pos.own.score(pos, k)); // luật tự chứa của các màn từ chương 4
     if (pos.sealed && law.peaks) v -= 260 + 110 * pos.ex[X.PEAKS]; else if (pos.sealed) { const q = pos.monkey; v -= 480 + 40 * Math.max(Math.abs((k & 7) - (q & 7)), Math.abs((k >> 4) - (q >> 4))); }
     return super.evaluate(pos) + (pos.side === WHITE ? v : -v);
   }

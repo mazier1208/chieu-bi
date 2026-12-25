@@ -6,7 +6,7 @@ import { audio } from '../audio/index.js';
 
 export const starRow = (got = [], size = 18) => h('span.stars', { role: 'img', 'aria-label': `${got.filter(Boolean).length} trên 3 sao` }, [0, 1, 2].map((i) => { const s = icon('star', size); if (got[i]) s.classList.add('on'); return s; }));
 // Điều kiện của từng sao, viết cho người chơi.
-export const wishes = (id, L) => [L.task, id < 8 ? 'Không bấm Hoãn' : 'Không mất đồ đệ nào', id < 10 ? L.third.text : `${L.third.text} (chiếu hết thì không tính)`];
+export const wishes = (id, L) => [L.task, id < 8 ? 'Không bấm Hoãn' : 'Không mất đồ đệ nào', id < 10 || L.goal.type === 'mate' ? L.third.text : `${L.third.text} (chiếu hết thì không tính)`];
 export const wishList = (id, L, got = []) => h('ul.wish', {}, wishes(id, L).map((t, i) => h('li', { class: got[i] ? 'on' : '' }, icon('star', 19), h('span', {}, t))));
 // Lời kể đầu màn: truyện, câu thoại, luật lạ và ba sao.
 export const taleDialog = (id, L, { ok = 'Bắt đầu', got } = {}) => dialog((close) => [h('.tale', {}, h('h2', {}, h('small', {}, `Chương ${chapterOf(id)}: ${CHAPTERS[chapterOf(id) - 1].name}`), `${id}. ${nameOf(id)}`), h('p', {}, L.story), h('blockquote', {}, `“${L.quote}” `, h('small', {}, `(${L.by})`)), h('p.law', {}, h('b', {}, `${L.rule[0]}. `), L.rule[1]), wishList(id, L, got)), btn(ok, () => close(), { cls: 'pri big', autofocus: true })], { label: `Màn ${id}: ${nameOf(id)}` });
@@ -23,9 +23,10 @@ export function trialPanel(app, m) {
     if (road) { [...road.children].forEach((x, i) => { x.className = i === 7 - s.steps ? 'at' : i < 7 - s.steps ? 'on' : ''; }); road.setAttribute('aria-label', `${L.hero} còn ${s.steps} ${unit} nữa`); }
     // Sao nào đã chắc chắn mất thì gạch đi.
     const lost = [over && !won, id < 8 ? m.undos > 0 : g.history.some((x) => x.color === 1 && x.captured > 1), L.third.lost?.(g) || (over && !m.game.thirdDone())]; fill(list, wishes(id, L).map((t, i) => h('li', { class: lost[i] ? 'off' : over ? 'on' : '' }, icon('star', 15), h('span', {}, t))));
+    if (m.game.pos.own) { why.textContent = s.line; return; }
     why.textContent = status(s) || (s.waiting ? 'Bùa chưa rơi vì Ngộ Không đang nhìn thẳng Vua Đen' : s.sealed ? (s.gap === 1 ? 'Thêm 1 bước nữa là chạm được lá bùa' : `Đường Tăng còn cách lá bùa ${s.gap} bước`) : s.clone ? `Phân thân về ${s.cloneAt >= 0 ? squareName(s.cloneAt) : 'hàng 1'} sau ${s.clone} lượt` : s.monkey >= 0 ? `Ngộ Không ở ${squareName(s.monkey)}` : 'Ngộ Không không còn trên bàn');
   };
-  // Một dòng tình hình, tùy luật của màn.
+  // Một dòng tình hình, tùy luật của màn. Từ chương 4, dòng này do chính luật của màn viết (s.line).
   const status = (s) => {
     if (L.law.drift) return !s.steps ? 'Bè đã tới bến' : `Bè còn ${s.steps} ô. ${s.clear ? 'Ô trước đang trống, bè sẽ trôi tiếp' : 'Ô trước đang bị chặn, bè sẽ dừng'}`;
     const go = walk ? (s.steps ? `${L.hero} còn ${s.steps} ${unit} nữa` : `${L.hero} đã tới nơi`) : '';
@@ -57,7 +58,8 @@ export function trialPanel(app, m) {
   const off = m.on((t, d) => {
     if (t === 'shown') {
       if (!m.live) return; draw(d.state); for (const e of d.events) {
-        if (e.t === 'free' && L.law.peaks) { audio.play('bigboom', { vol: 0.8 }); audio.play('monkey'); toast('Ngọn núi cuối cùng đã dời đi, Ngộ Không thoát rồi!', { ms: 5200 }); say('Ngộ Không được tự do'); }
+        if (m.game.pos.own && !['fall', 'clone'].includes(e.t)) { if (e.snd) audio.play(e.snd, { vol: 0.75 }); if (e.say && !m.over) { toast(e.say, { warn: Boolean(e.warn), ms: 3600 + e.say.length * 22 }); say(e.say); } }
+        else if (e.t === 'free' && L.law.peaks) { audio.play('bigboom', { vol: 0.8 }); audio.play('monkey'); toast('Ngọn núi cuối cùng đã dời đi, Ngộ Không thoát rồi!', { ms: 5200 }); say('Ngộ Không được tự do'); }
         else if (e.t === 'free') { audio.play('bigboom', { vol: 0.8 }); audio.play('monkey'); toast(`${L.by}: “${L.quote}”`, { ms: 5200 }); say('Bùa đã rơi, Ngộ Không được tự do'); }
         else if (e.t === 'reveal') { audio.play(e.bad ? 'gong' : 'bell', { vol: 0.7 }); const text = e.bad ? `Mã ở ${squareName(e.sq)} chính là Lưu Hồng!` : `Mã ở ${squareName(e.sq)} vô tội, đừng ăn.`; toast(text, { ms: 4600 }); say(text); }
         else if (e.t === 'wrong') { audio.play('error'); toast('Ăn nhầm người vô tội rồi!', { warn: true, ms: 4200 }); }
@@ -82,13 +84,14 @@ export function trialPanel(app, m) {
         else if (e.t === 'peak') { audio.play('dig'); if (e.n) toast(`Thần đất dời đi một ngọn, còn ${e.n} ngọn.`, { ms: 4200 }); }
         else if (e.t === 'carry') { audio.play('water'); toast(`${L.by}: “${L.quote}”`, { ms: 5200 }); say('Bát Giới đã cõng nhà vua lên'); }
         else if (e.t === 'expose') { audio.play('gong'); toast(`Kẻ ở ${squareName(e.sq)} là giả! Nó hiện nguyên hình thành Tượng Đen.${e.chant ? ' Ngộ Không đau đầu, đứng im 2 nước.' : ''}`, { ms: 5200 }); say(`Kẻ giả ở ${squareName(e.sq)}`); }
+        else if (e.t === 'pass') { const text = e.why === 'check' ? `Tay áo bỏ qua ${REAL[e.type]} ở ${squareName(e.sq)}: hút đi thì Vua Đen bị chiếu ngay. Quân kế tiếp ở ${squareName(e.to)} bị hút thay.` : `${REAL[e.type]} ở ${squareName(e.sq)} vừa bị ăn, nên tay áo hút quân kế tiếp ở ${squareName(e.to)}.`; toast(text, { ms: 6500 }); say(text); }
         else if (e.t === 'suck' && L.law.gourd) { audio.play('gust'); toast(`${REAL[e.type]} thưa rồi! Bị hút vào hồ lô, không về nữa.`, { warn: true, ms: 4600 }); }
         else if (e.t === 'suck') { audio.play('gust'); toast(`${REAL[e.type]} bị hút vào tay áo, 3 nước nữa mới về.`, { ms: 4600 }); }
         else if (e.t === 'back') toast(`${REAL[e.type]} đã trở lại ở ${squareName(e.sq)}.`, { ms: 3600 });
         else if (e.t === 'fall') { if (!m.over) toast('Ngộ Không bị ăn. 6 lượt nữa phân thân sẽ hiện ra ở hàng 1.', { ms: 4600 }); }
         else if (e.t === 'clone') toast(`Phân thân khỉ hiện ra ở ${squareName(e.sq)}`);
       }
-    } else if (t === 'rescue') toast(`Hết nước đi thường. Chỉ còn ${m.power.name} cứu được.`, { ms: 5200 }); else if ((t === 'state' || t === 'idle') && !m.running) { now(); if (m.armed && !armed) { told = true; toast(m.power.tip, { ms: 4600 }); } armed = m.armed; if (m.power && !told && t === 'state' && m.canArm) { told = true; toast(`Bấm ${m.power.name} để dùng thay một nước đi.`, { ms: 4600 }); } }
+    } else if (t === 'rescue') toast(m.power.must ?? `Hết nước đi thường. Chỉ còn ${m.power.name} cứu được.`, { ms: 5200 }); else if ((t === 'state' || t === 'idle') && !m.running) { now(); if (m.armed && !armed) { told = true; toast(m.power.tip, { ms: 4600 }); } armed = m.armed; if (m.power && !told && t === 'state' && m.canArm) { told = true; toast(`Bấm ${m.power.name} để dùng thay một nước đi.`, { ms: 4600 }); } }
   });
   now(); return { el, draw: now, dispose: off };
 }
